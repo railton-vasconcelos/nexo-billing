@@ -19,7 +19,6 @@ from backend.domain.phone import br_phone_variants, is_group_jid, is_lid_jid, no
 from backend.domain.pix_validator import (
     ExpectedPixDestination,
     PixReceiptData,
-    match_resident_by_payer_name,
     normalize_text,
     validate_pix_receipt,
 )
@@ -266,6 +265,13 @@ def _process_single_entry(
                 "validation_status": existing.validation_status,
             }
 
+    # Só número cadastrado tem a mensagem analisada; o admin passa por causa da fatura Enel.
+    resident = _find_resident_by_whatsapp(db, phone=sender_phone, lid=sender_lid)
+    is_admin = bool(br_phone_variants(sender_phone) & br_phone_variants(settings.evolution_admin_phone))
+    unregistered = {"status": "ignored", "reason": "Número não cadastrado."}
+    if resident is None and not is_admin:
+        return unregistered
+
     media_type, raw_bytes, receipt_data, ignore_reason = _detect_media_and_extract(
         entry=entry,
         evolution=evolution,
@@ -278,8 +284,7 @@ def _process_single_entry(
     if (
         media_type == "pdf"
         and raw_bytes
-        and settings.evolution_admin_phone
-        and (br_phone_variants(sender_phone) & br_phone_variants(settings.evolution_admin_phone))
+        and is_admin
     ):
         try:
             enel_text, _, _ = unlock_and_extract_enel_pdf(
@@ -314,57 +319,12 @@ def _process_single_entry(
         except Exception:
             logger.debug("PDF enviado pelo admin não era fatura Enel ou senha não bateu; seguindo como Pix.")
 
+    if resident is None:
+        return unregistered
+
     file_sha256 = hashlib.sha256(raw_bytes).hexdigest() if raw_bytes else None
     billing_month = f"{today.year:04d}-{today.month:02d}"
     cycle = get_or_create_cycle(db, settings, billing_month)
-
-    resident = _find_resident_by_whatsapp(db, phone=sender_phone, lid=sender_lid)
-    suggested_resident_id: int | None = None
-
-    if resident is None:
-        # Fallback seguro: sugere morador pelo nome do pagador, mas NUNCA dá OK automático
-        all_active = list(db.scalars(select(Resident).where(Resident.active.is_(True))))
-        suggested_resident_id = match_resident_by_payer_name(
-            receipt_data.payer_name,
-            [(r.id, r.name, r.pix_payer_aliases) for r in all_active],
-        )
-        reasons = [
-            f"Remetente WhatsApp ({sender_phone or remote_jid}) não corresponde a nenhum morador ativo cadastrado."
-        ]
-        if suggested_resident_id:
-            reasons.append("Sugestão automática encontrada pelo nome do pagador — aguarda conferência manual.")
-
-        receipt = _persist_receipt(
-            db,
-            cycle_id=cycle.id,
-            resident_id=None,
-            suggested_resident_id=suggested_resident_id,
-            charge_id=None,
-            message_id=message_id,
-            sender_jid=remote_jid,
-            sender_phone=sender_phone,
-            media_type=media_type,
-            file_sha256=file_sha256,
-            receipt_data=receipt_data,
-            validation_status="em_analise",
-            reasons=reasons,
-        )
-        db.commit()
-        notify_admin(
-            db,
-            settings=settings,
-            cycle_id=cycle.id,
-            today=today,
-            evolution=evolution,
-            text=(
-                f"⚠️ *Comprovante Pix em análise (remetente desconhecido)*\n"
-                f"• WhatsApp: {sender_phone or remote_jid}\n"
-                f"• Valor lido: {receipt_data.amount or 'não identificado'}\n"
-                f"• Pagador lido: {receipt_data.payer_name or 'não identificado'}\n"
-                f"Verifique no painel web para vincular e aprovar manualmente."
-            ),
-        )
-        return {"status": "em_analise", "receipt_id": receipt.id, "reasons": reasons}
 
     # Anti-replay: impede reaproveitar o mesmo comprovante/E2EID já aprovado
     duplicate_proof_reason = _check_duplicate_approved_proof(
@@ -375,7 +335,6 @@ def _process_single_entry(
             db,
             cycle_id=cycle.id,
             resident_id=resident.id,
-            suggested_resident_id=None,
             charge_id=None,
             message_id=message_id,
             sender_jid=remote_jid,
@@ -417,7 +376,6 @@ def _process_single_entry(
             db,
             cycle_id=cycle.id,
             resident_id=resident.id,
-            suggested_resident_id=None,
             charge_id=None,
             message_id=message_id,
             sender_jid=remote_jid,
@@ -442,7 +400,6 @@ def _process_single_entry(
         db,
         cycle_id=cycle.id,
         resident_id=resident.id,
-        suggested_resident_id=None,
         charge_id=target_charge.id,
         message_id=message_id,
         sender_jid=remote_jid,
@@ -566,7 +523,6 @@ def _persist_receipt(
     *,
     cycle_id: int | None,
     resident_id: int | None,
-    suggested_resident_id: int | None,
     charge_id: int | None,
     message_id: str | None,
     sender_jid: str,
@@ -593,7 +549,6 @@ def _persist_receipt(
     receipt = PixReceipt(
         cycle_id=cycle_id,
         resident_id=resident_id,
-        suggested_resident_id=suggested_resident_id,
         charge_id=charge_id,
         evolution_message_id=message_id,
         sender_jid=sender_jid,
