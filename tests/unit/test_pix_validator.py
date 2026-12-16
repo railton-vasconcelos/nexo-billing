@@ -203,3 +203,39 @@ def test_unconfigured_destination_refuses_auto_approval():
         expected_amount=Decimal("292.98"),
     )
     assert result.status == "em_analise"
+
+
+def test_institution_match_ignores_spaces_eaten_by_ocr():
+    from backend.domain.pix_validator import _institution_matches
+
+    assert _institution_matches("MercadoPagoIpLTDA.", ["Mercado Pago"])
+    assert not _institution_matches("BancoInterS.A.", ["Mercado Pago"])
+
+
+def test_tolerated_account_approves_with_warning():
+    from decimal import Decimal
+
+    from backend.domain.pix_validator import ExpectedPixDestination, PixReceiptData, validate_pix_receipt
+
+    dest = ExpectedPixDestination(
+        recipient_names=["Railton Lima Vasconcelos"],
+        keys=["chave@picpay.com"],
+        institutions=["PicPay"],
+        tolerated_institutions=["Mercado Pago"],
+    )
+
+    def run(name, institution, amount="34.86"):
+        receipt = PixReceiptData(
+            is_pix=True,
+            amount=Decimal(amount),
+            recipient_name=name,
+            recipient_institution=institution,
+            recipient_key="outra@chave.com",
+        )
+        return validate_pix_receipt(receipt=receipt, expected_dest=dest, expected_amount=Decimal("34.86"))
+
+    ok = run("RailtonLimaVasconcelos", "MercadoPagoIpLTDA.")
+    assert ok.status == "approved" and ok.wrong_account
+    assert run("Outra Pessoa", "Mercado Pago").status == "divergente"
+    assert run("Railton Lima Vasconcelos", "Mercado Pago", "10.00").status == "divergente"
+    assert run("Railton Lima Vasconcelos", "Banco Inter").status == "divergente"
