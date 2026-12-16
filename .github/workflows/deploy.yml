@@ -18,6 +18,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Compila a tela (checa tipos) antes dos testes, que servem o frontend/dist.
+      - run: npm ci && npm run build
+        working-directory: frontend
       - run: pip install -e ".[dev]"
       - run: pytest -q
 
