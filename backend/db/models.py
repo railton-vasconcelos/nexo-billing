@@ -26,12 +26,18 @@ class Resident(TimestampMixin, Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
+    nickname: Mapped[str | None] = mapped_column(String(60), nullable=True)
     phone: Mapped[str] = mapped_column(String(32), nullable=False, unique=True, index=True)
     whatsapp_lid: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     pix_payer_aliases: Mapped[str | None] = mapped_column(Text, nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, index=True)
 
     charges: Mapped[list[Charge]] = relationship("Charge", back_populates="resident")
+
+    @property
+    def display_name(self) -> str:
+        """Como o morador é chamado nas mensagens."""
+        return self.nickname or self.name
 
 
 class BillingCycle(TimestampMixin, Base):
