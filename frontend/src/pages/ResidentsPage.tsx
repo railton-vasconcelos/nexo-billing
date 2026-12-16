@@ -18,6 +18,7 @@ export function ResidentsPage({
   const [editing, setEditing] = useState<Resident | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
+  const [nickname, setNickname] = useState('');
   const [phone, setPhone] = useState('');
   const [aliases, setAliases] = useState('');
   const [lid, setLid] = useState('');
@@ -42,6 +43,7 @@ export function ResidentsPage({
   function openCreate() {
     setEditing(null);
     setName('');
+    setNickname('');
     setPhone('');
     setAliases('');
     setLid('');
@@ -51,6 +53,7 @@ export function ResidentsPage({
   function openEdit(r: Resident) {
     setEditing(r);
     setName(r.name);
+    setNickname(r.nickname ?? '');
     setPhone(r.phone);
     setAliases(r.pix_payer_aliases ?? '');
     setLid(r.whatsapp_lid ?? '');
@@ -64,6 +67,7 @@ export function ResidentsPage({
       if (editing) {
         await api.updateResident(editing.id, {
           name: name.trim(),
+          nickname: nickname.trim(),
           phone: phone.trim(),
           pix_payer_aliases: aliases.trim() || null,
           whatsapp_lid: lid.trim() || null,
@@ -72,6 +76,7 @@ export function ResidentsPage({
       } else {
         await api.createResident({
           name: name.trim(),
+          nickname: nickname.trim(),
           phone: phone.trim(),
           pix_payer_aliases: aliases.trim() || null,
           whatsapp_lid: lid.trim() || null,
@@ -152,6 +157,19 @@ export function ResidentsPage({
                 placeholder="Ex.: Lucas Ferreira"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-[#263244] bg-[#0E131B] px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#CBD5E1]">
+                Apelido (opcional, usado nas mensagens)
+              </label>
+              <input
+                type="text"
+                maxLength={60}
+                placeholder="Ex.: Luquinha"
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-[#263244] bg-[#0E131B] px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
               />
             </div>
@@ -255,6 +273,7 @@ export function ResidentsPage({
                   </span>
                 </div>
                 <div className="mt-1 text-xs text-[#94A3B8] tabular-nums">
+                  {r.nickname ? `Apelido: ${r.nickname} · ` : ''}
                   WhatsApp: {r.phone}
                   {r.pix_payer_aliases ? ` · Aliases: ${r.pix_payer_aliases}` : ''}
                 </div>

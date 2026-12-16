@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Generator
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.db.base import Base
@@ -89,6 +89,10 @@ def init_db(engine: Engine | None = None) -> None:
 
     target_engine = engine or get_engine()
     Base.metadata.create_all(bind=target_engine)
+    # shortcut: create_all não altera tabela existente; usar Alembic se surgir mais migração.
+    if "nickname" not in {c["name"] for c in inspect(target_engine).get_columns("residents")}:
+        with target_engine.begin() as conn:
+            conn.execute(text("ALTER TABLE residents ADD COLUMN nickname VARCHAR(60)"))
 
 
 def get_db() -> Generator[Session, None, None]:
