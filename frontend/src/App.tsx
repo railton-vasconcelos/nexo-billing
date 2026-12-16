@@ -1,0 +1,145 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api, ApiError } from './api/client';
+import { Layout, type NavTab } from './components/Layout';
+import { CycleConfigPage } from './pages/CycleConfigPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { LoginPage } from './pages/LoginPage';
+import { LogsPage } from './pages/LogsPage';
+import { ReceiptsPage } from './pages/ReceiptsPage';
+import { ResidentsPage } from './pages/ResidentsPage';
+import type { AuthUser, CycleSummary } from './types';
+
+function defaultBillingMonth(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function App() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [selectedMonth, setSelectedMonth] = useState<string>(defaultBillingMonth);
+
+  const [cycle, setCycle] = useState<CycleSummary | null>(null);
+  const [cycleLoading, setCycleLoading] = useState(false);
+  const [cycleError, setCycleError] = useState<string | null>(null);
+
+  const [toast, setToast] = useState<{ msg: string; tone: 'ok' | 'err' } | null>(null);
+
+  const showToast = useCallback((msg: string, tone: 'ok' | 'err' = 'ok') => {
+    setToast({ msg, tone });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  useEffect(() => {
+    api
+      .me()
+      .then((u) => setUser(u))
+      .catch(() => setUser(null))
+      .finally(() => setAuthChecked(true));
+  }, []);
+
+  const loadCycle = useCallback(async () => {
+    if (!user) return;
+    setCycleLoading(true);
+    setCycleError(null);
+    try {
+      const data = await api.getCycle(selectedMonth);
+      setCycle(data);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setUser(null);
+        return;
+      }
+      setCycleError(err instanceof ApiError ? err.message : 'Erro ao carregar competência.');
+    } finally {
+      setCycleLoading(false);
+    }
+  }, [user, selectedMonth]);
+
+  useEffect(() => {
+    void loadCycle();
+  }, [loadCycle]);
+
+  async function handleLogout() {
+    try {
+      await api.logout();
+    } finally {
+      setUser(null);
+      setCycle(null);
+    }
+  }
+
+  if (!authChecked) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#0B0F14] text-sm text-[#94A3B8]">
+        Carregando painel AP132...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginPage onSuccess={(u) => setUser(u)} />;
+  }
+
+  return (
+    <>
+      <Layout
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        selectedMonth={selectedMonth}
+        onChangeMonth={setSelectedMonth}
+        attentionCount={cycle?.stats.attention_count ?? 0}
+        username={user.username}
+        onLogout={handleLogout}
+      >
+        {activeTab === 'dashboard' && (
+          <DashboardPage
+            cycle={cycle}
+            loading={cycleLoading}
+            error={cycleError}
+            onReload={loadCycle}
+            onNavigateResidents={() => setActiveTab('residents')}
+            onNavigateConfig={() => setActiveTab('config')}
+            onToast={showToast}
+          />
+        )}
+        {activeTab === 'config' && (
+          <CycleConfigPage
+            cycle={cycle}
+            loading={cycleLoading}
+            error={cycleError}
+            onReload={loadCycle}
+            onToast={showToast}
+          />
+        )}
+        {activeTab === 'residents' && (
+          <ResidentsPage onChanged={loadCycle} onToast={showToast} />
+        )}
+        {activeTab === 'receipts' && (
+          <ReceiptsPage cycle={cycle} onReviewed={loadCycle} onToast={showToast} />
+        )}
+        {activeTab === 'logs' && <LogsPage />}
+      </Layout>
+
+      {toast && (
+        <div
+          role="status"
+          className={`fixed bottom-20 right-4 z-50 max-w-sm rounded-2xl border px-4 py-3 text-xs font-medium shadow-xl shadow-black/40 md:bottom-5 ${
+            toast.tone === 'ok'
+              ? 'border-emerald-500/35 bg-[#121E1C] text-emerald-100'
+              : 'border-rose-500/40 bg-[#251319] text-rose-100'
+          }`}
+        >
+          {toast.msg}
+        </div>
+      )}
+    </>
+  );
+}
+export default App;
