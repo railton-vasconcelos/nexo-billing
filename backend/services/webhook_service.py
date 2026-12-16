@@ -57,6 +57,7 @@ def _build_expected_destination(settings: Settings) -> ExpectedPixDestination:
         keys=settings.expected_keys_list,
         institutions=settings.expected_institutions_list,
         account_hints=settings.expected_account_hints_list,
+        tolerated_institutions=settings.tolerated_institutions_list,
         amount_tolerance=settings.pix_amount_tolerance,
         underpay_tolerance=settings.pix_underpay_tolerance,
         allow_overpay=settings.pix_allow_overpay,
@@ -463,6 +464,8 @@ def _process_single_entry(
             + (f", pagador: {receipt_data.payer_name}" if receipt_data.payer_name else "")
             + ")."
         )
+        if validation.wrong_account:
+            target_charge.notes += " Pago na conta errada."
         record_audit(
             db,
             entity_type="charge",
@@ -479,12 +482,16 @@ def _process_single_entry(
         )
         db.commit()
 
-        if settings.pix_send_confirmation_message:
+        if settings.pix_send_confirmation_message or validation.wrong_account:
             label = "parcela do dia 05" if target_charge.charge_type == "dia_5" else "energia (dia 10)"
-            evolution.send_text(
-                sender_phone or resident.phone,
-                f"✅ Comprovante validado, *{resident.display_name}*! Sua *{label}* (R$ {target_charge.total_amount:.2f}) já foi marcada como *OK (pago)*.",
-            )
+            message = f"✅ Comprovante validado, *{resident.display_name}*! Sua *{label}* (R$ {target_charge.total_amount:.2f}) já foi marcada como *OK (pago)*."
+            if validation.wrong_account:
+                right = (settings.expected_institutions_list or ["do apartamento"])[0]
+                message += (
+                    f"\n\n⚠️ Tá ok, mas esse Pix foi pra conta errada. Na próxima manda na conta certa, "
+                    f"a do *{right}*, tá? 😉"
+                )
+            evolution.send_text(sender_phone or resident.phone, message)
     else:
         before = {"status": target_charge.status}
         # NEVER mark as pago when divergent or under analysis!

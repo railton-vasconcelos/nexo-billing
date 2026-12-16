@@ -97,11 +97,12 @@ def _key_matches(extracted_key: str, expected_keys: Sequence[str]) -> bool:
 
 
 def _institution_matches(extracted_inst: str, expected_institutions: Sequence[str]) -> bool:
-    norm_ext = normalize_text(extracted_inst)
+    # O OCR costuma engolir os espaços ("MercadoPagoIpLTDA"), então compara sem eles.
+    norm_ext = normalize_text(extracted_inst).replace(" ", "")
     if not norm_ext:
         return False
     for expected in expected_institutions:
-        norm_exp = normalize_text(expected)
+        norm_exp = normalize_text(expected).replace(" ", "")
         if not norm_exp:
             continue
         if norm_exp in norm_ext or norm_ext in norm_exp:
@@ -145,6 +146,8 @@ class ExpectedPixDestination:
     keys: list[str] = field(default_factory=list)
     institutions: list[str] = field(default_factory=list)
     account_hints: list[str] = field(default_factory=list)
+    # Contas do mesmo recebedor que dão baixa, mas não são a conta de cobrança.
+    tolerated_institutions: list[str] = field(default_factory=list)
     amount_tolerance: Decimal = Decimal("0.00")
     underpay_tolerance: Decimal = Decimal("2.00")
     allow_overpay: bool = True
@@ -163,6 +166,7 @@ class PixValidationResult:
     destination_matched: bool
     amount_matched: bool
     reasons: list[str] = field(default_factory=list)
+    wrong_account: bool = False
 
 
 def validate_pix_receipt(
@@ -299,7 +303,14 @@ def validate_pix_receipt(
     destination_positive_hits = 0
     destination_fields_present = 0
 
-    if receipt.recipient_key and receipt.recipient_key.strip():
+    # Na conta tolerada, chave e agência são outras: não contam como divergência.
+    wrong_account = bool(receipt.recipient_institution) and _institution_matches(
+        receipt.recipient_institution, expected_dest.tolerated_institutions
+    )
+    if wrong_account:
+        destination_fields_present = destination_positive_hits = 1
+
+    if not wrong_account and receipt.recipient_key and receipt.recipient_key.strip():
         destination_fields_present += 1
         if expected_dest.keys:
             if _key_matches(receipt.recipient_key, expected_dest.keys):
@@ -308,7 +319,7 @@ def validate_pix_receipt(
                 has_divergence = True
                 reasons.append(f"Chave Pix de destino divergente: encontrada '{receipt.recipient_key}'.")
 
-    if receipt.recipient_institution and receipt.recipient_institution.strip():
+    if not wrong_account and receipt.recipient_institution and receipt.recipient_institution.strip():
         destination_fields_present += 1
         if expected_dest.institutions:
             if _institution_matches(receipt.recipient_institution, expected_dest.institutions):
@@ -319,7 +330,7 @@ def validate_pix_receipt(
                     f"Instituição/banco de destino divergente: encontrado '{receipt.recipient_institution}'."
                 )
 
-    if receipt.recipient_account and receipt.recipient_account.strip():
+    if not wrong_account and receipt.recipient_account and receipt.recipient_account.strip():
         destination_fields_present += 1
         if expected_dest.account_hints:
             if _account_matches(receipt.recipient_account, expected_dest.account_hints):
@@ -370,6 +381,7 @@ def validate_pix_receipt(
         destination_matched=True,
         amount_matched=True,
         reasons=[],
+        wrong_account=wrong_account,
     )
 
 
