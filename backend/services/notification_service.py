@@ -98,7 +98,7 @@ def build_private_reminder_text(
         else f"Energia Enel (dia 10 — {cycle.billing_month})"
     )
     lines = [
-        f"Olá, *{resident.name}*! 👋",
+        f"Olá, *{resident.display_name}*! 👋",
         "",
         f"Lembrete da sua *{label}* do AP132:",
         f"• Valor: *{_fmt_brl(charge.total_amount)}*",

@@ -142,6 +142,7 @@ export const api = {
   listResidents: () => request<Resident[]>('/api/residents'),
   createResident: (payload: {
     name: string;
+    nickname?: string;
     phone: string;
     whatsapp_lid?: string | null;
     pix_payer_aliases?: string | null;
@@ -155,6 +156,7 @@ export const api = {
     id: number,
     payload: Partial<{
       name: string;
+      nickname: string;
       phone: string;
       whatsapp_lid: string | null;
       pix_payer_aliases: string | null;
