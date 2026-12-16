@@ -6,7 +6,7 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: Runtime Python 3.12 + Playwright Chromium + poppler-utils (pdftoppm)
+# Stage 2: Runtime Python 3.12 + poppler-utils (pdftoppm) + libs do OCR
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -17,6 +17,8 @@ WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     poppler-utils \
+    libgl1 \
+    libglib2.0-0 \
     tzdata \
     curl \
     && rm -rf /var/lib/apt/lists/*
