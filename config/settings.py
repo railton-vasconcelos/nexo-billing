@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     pix_expected_keys: str = ""
     pix_expected_institutions: str = ""
     pix_expected_account_hints: str = ""
+    pix_tolerated_institutions: str = "Mercado Pago"
     pix_amount_tolerance: Decimal = Decimal("0.00")
     pix_underpay_tolerance: Decimal = Decimal("2.00")
     pix_allow_overpay: bool = True
@@ -122,6 +123,10 @@ class Settings(BaseSettings):
     @property
     def expected_institutions_list(self) -> list[str]:
         return _split_csv(self.pix_expected_institutions)
+
+    @property
+    def tolerated_institutions_list(self) -> list[str]:
+        return _split_csv(self.pix_tolerated_institutions)
 
     @property
     def expected_account_hints_list(self) -> list[str]:
