@@ -255,7 +255,7 @@ def test_divergent_amount_and_wrong_recipient_never_mark_ok_and_notify_admin(
     assert any(target == "5585999990000" for target, _ in fake_evolution.sent_messages)
 
 
-def test_unknown_sender_suggests_resident_by_alias_without_auto_ok(
+def test_unknown_sender_is_ignored(
     db_session, test_settings, fake_evolution
 ):
     residents, _ = _seed_residents_and_cycle(db_session, test_settings)
@@ -287,10 +287,8 @@ def test_unknown_sender_suggests_resident_by_alias_without_auto_ok(
         evolution=fake_evolution,
         today=date(2026, 12, 4),
     )
-    assert res["results"][0]["status"] == "em_analise"
-    receipt = db_session.get(PixReceipt, res["results"][0]["receipt_id"])
-    assert receipt.resident_id is None
-    assert receipt.suggested_resident_id == residents[3].id
+    assert res["results"][0]["status"] == "ignored"
+    assert db_session.query(PixReceipt).count() == 0
 
 
 def test_duplicate_e2e_replay_blocked_and_extractor_exception_isolated(
