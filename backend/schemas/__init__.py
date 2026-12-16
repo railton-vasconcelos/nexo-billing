@@ -22,6 +22,7 @@ class AuthUserResponse(BaseModel):
 
 class ResidentCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
+    nickname: str | None = Field(default=None, max_length=60)
     phone: str = Field(min_length=8, max_length=32)
     whatsapp_lid: str | None = Field(default=None, max_length=64)
     pix_payer_aliases: str | None = Field(default=None, max_length=500)
@@ -30,6 +31,7 @@ class ResidentCreate(BaseModel):
 
 class ResidentUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=120)
+    nickname: str | None = Field(default=None, max_length=60)
     phone: str | None = Field(default=None, min_length=8, max_length=32)
     whatsapp_lid: str | None = Field(default=None, max_length=64)
     pix_payer_aliases: str | None = Field(default=None, max_length=500)
@@ -41,6 +43,7 @@ class ResidentResponse(BaseModel):
 
     id: int
     name: str
+    nickname: str | None
     phone: str
     whatsapp_lid: str | None
     pix_payer_aliases: str | None

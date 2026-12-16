@@ -7,6 +7,7 @@ export interface AuthUser {
 export interface Resident {
   id: number;
   name: string;
+  nickname: string | null;
   phone: string;
   whatsapp_lid: string | null;
   pix_payer_aliases: string | null;

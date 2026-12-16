@@ -393,7 +393,7 @@ def _process_single_entry(
             resident_id=resident.id,
             today=today,
             evolution=evolution,
-            text=f"⚠️ *Comprovante Pix duplicado* enviado por *{resident.name}*. {duplicate_proof_reason}",
+            text=f"⚠️ *Comprovante Pix duplicado* enviado por *{resident.display_name}*. {duplicate_proof_reason}",
         )
         return {"status": "divergente", "receipt_id": receipt.id, "reasons": [duplicate_proof_reason]}
 
@@ -483,7 +483,7 @@ def _process_single_entry(
             label = "parcela do dia 05" if target_charge.charge_type == "dia_5" else "energia (dia 10)"
             evolution.send_text(
                 sender_phone or resident.phone,
-                f"✅ Comprovante validado, *{resident.name}*! Sua *{label}* (R$ {target_charge.total_amount:.2f}) já foi marcada como *OK (pago)*.",
+                f"✅ Comprovante validado, *{resident.display_name}*! Sua *{label}* (R$ {target_charge.total_amount:.2f}) já foi marcada como *OK (pago)*.",
             )
     else:
         before = {"status": target_charge.status}
@@ -512,7 +512,7 @@ def _process_single_entry(
             today=today,
             evolution=evolution,
             text=(
-                f"⚠️ *Comprovante Pix ({validation.status}) — {resident.name}*\n"
+                f"⚠️ *Comprovante Pix ({validation.status}) — {resident.display_name}*\n"
                 f"Parcela: {target_charge.charge_type} (esperado R$ {target_charge.total_amount:.2f})\n"
                 f"Valor lido: {f'R$ {receipt_data.amount:.2f}' if receipt_data.amount is not None else 'não lido'}\n"
                 f"Recebedor lido: {receipt_data.recipient_name or 'não lido'}\n"

@@ -48,6 +48,7 @@ def create_resident(
 
     resident = Resident(
         name=payload.name.strip(),
+        nickname=(payload.nickname or "").strip() or None,
         phone=phone,
         whatsapp_lid=payload.whatsapp_lid.strip() if payload.whatsapp_lid else None,
         pix_payer_aliases=payload.pix_payer_aliases.strip() if payload.pix_payer_aliases else None,
@@ -85,6 +86,8 @@ def update_resident(
 
     if payload.name is not None:
         resident.name = payload.name.strip()
+    if payload.nickname is not None:
+        resident.nickname = payload.nickname.strip() or None
     if payload.phone is not None:
         phone = normalize_br_phone(payload.phone)
         if len(phone) < 10:
