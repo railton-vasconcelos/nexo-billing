@@ -1,0 +1,47 @@
+name: Deploy AP132
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ap132
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+
+  deploy:
+    needs: test
+    # Runner self-hosted na própria máquina HAIKU
+    runs-on: [self-hosted, haiku, ap132]
+    timeout-minutes: 30
+    env:
+      DEPLOY_DIR: /opt/ap132
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sincronizar código (preserva .env)
+        run: rsync -a --delete --exclude '.git/' --exclude '.env' --exclude 'data/' "$GITHUB_WORKSPACE/" "$DEPLOY_DIR/"
+
+      # Só a API: o worker (cobranças automáticas no WhatsApp) é ligado à mão.
+      - name: Build e subir
+        run: |
+          cd "$DEPLOY_DIR"
+          test -f .env || { echo "::error::Falta o $DEPLOY_DIR/.env no servidor"; exit 1; }
+          docker compose -p ap132 -f config/docker-compose.yml up -d --build api
+
+      - name: Verificar saúde
+        run: |
+          curl -sf --retry 12 --retry-delay 5 --retry-all-errors http://localhost:8000/api/health || {
+            docker logs --tail 50 ap132-api; exit 1; }
