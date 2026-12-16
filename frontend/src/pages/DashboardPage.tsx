@@ -313,7 +313,7 @@ function ChargeButton({
       onClick={onToggle}
       title={`${isPaid ? 'Desfazer' : 'Marcar como pago'} · vence ${formatDateBR(charge.due_date)}`}
       aria-label={`${label} de ${charge.resident_name}, ${formatBRL(charge.total_amount)}: ${action}`}
-      className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2 py-2 text-sm tabular-nums sm:px-3 transition-colors disabled:opacity-50 cursor-pointer ${
+      className={`flex w-full flex-wrap items-center justify-between gap-x-2 rounded-lg border px-2 py-2 text-sm tabular-nums sm:px-3 transition-colors disabled:opacity-50 cursor-pointer ${
         isPaid
           ? 'border-transparent bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
           : note

@@ -85,15 +85,15 @@ export function LogsPage() {
                 className="rounded-2xl border border-[#1F2937] bg-[#121821] p-4 space-y-2 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <StatusBadge status={n.status} />
                     <span className="font-semibold text-white">{n.notification_type}</span>
-                    <span className="text-[#8496AD] tabular-nums">{n.target_jid}</span>
+                    <span className="break-all text-[#8496AD] tabular-nums">{n.target_jid}</span>
                   </div>
                   <span className="text-[#64748B] tabular-nums">{formatDateTimeBR(n.created_at)}</span>
                 </div>
                 {n.error_detail && <p className="text-rose-300">{n.error_detail}</p>}
-                <p className="line-clamp-2 text-[#94A3B8] whitespace-pre-line">{n.message_preview}</p>
+                <p className="line-clamp-2 break-words text-[#94A3B8] whitespace-pre-line">{n.message_preview}</p>
               </div>
             ))}
           </div>
@@ -123,7 +123,7 @@ export function LogsPage() {
                   </div>
                   <span className="text-[#64748B] tabular-nums">{formatDateTimeBR(l.created_at)}</span>
                 </div>
-                <p className="text-[#CBD5E1]">{l.reason}</p>
+                <p className="break-words text-[#CBD5E1]">{l.reason}</p>
               </div>
             ))}
           </div>
