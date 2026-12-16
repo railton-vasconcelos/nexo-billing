@@ -239,7 +239,7 @@ export function CycleConfigPage({
 
         {/* Enel Digital Invoice Panel */}
         <div className="rounded-2xl border border-[#1F2937] bg-[#121821] p-5 space-y-5">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-base font-semibold text-white">
                 <Zap className="h-4 w-4 text-amber-400" />
@@ -300,7 +300,7 @@ export function CycleConfigPage({
                   {formatDateTimeBR(cycle.latest_enel_log.created_at)}
                 </span>
               </div>
-              <p className="text-[#CBD5E1] leading-relaxed">{cycle.latest_enel_log.reason}</p>
+              <p className="break-words text-[#CBD5E1] leading-relaxed">{cycle.latest_enel_log.reason}</p>
             </div>
           )}
 
