@@ -47,7 +47,10 @@ def get_or_create_cycle(
             reference_month=previous_month(month_str),
             condo_amount=quantize_money(settings.default_condo_amount),
             internet_amount=quantize_money(settings.default_internet_amount),
-            iptu_amount=quantize_money(settings.default_iptu_amount),
+            # Janeiro não tem IPTU.
+            iptu_amount=quantize_money(
+                Decimal("0") if month_str.endswith("-01") else settings.default_iptu_amount
+            ),
             rent_amount=quantize_money(settings.default_rent_amount),
             apartment_fund_fee=quantize_money(settings.default_apartment_fund_fee),
             water_fee=quantize_money(settings.default_water_fee),
