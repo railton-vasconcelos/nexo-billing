@@ -1,0 +1,77 @@
+"""Main FastAPI application for AP132."""
+
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from backend.api import auth, charges, cycles, logs, receipts, residents, webhooks
+from backend.db.session import init_db
+from config.settings import get_settings
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title=settings.app_name,
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    app.include_router(auth.router)
+    app.include_router(residents.router)
+    app.include_router(cycles.router)
+    app.include_router(charges.router)
+    app.include_router(receipts.router)
+    app.include_router(webhooks.router)
+    app.include_router(logs.router)
+
+    @app.get("/api/health", tags=["health"])
+    def health():
+        return {"status": "ok", "app": settings.app_name, "timezone": settings.app_timezone}
+
+    if FRONTEND_DIST.exists() and (FRONTEND_DIST / "index.html").exists():
+        assets_dir = FRONTEND_DIST / "assets"
+        if assets_dir.exists():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def serve_spa(full_path: str):
+            if full_path.startswith("api/"):
+                raise HTTPException(status_code=404, detail="Endpoint não encontrado.")
+            target = FRONTEND_DIST / full_path
+            if full_path and target.exists() and target.is_file():
+                return FileResponse(target)
+            return FileResponse(FRONTEND_DIST / "index.html")
+
+    return app
+
+
+app = create_app()

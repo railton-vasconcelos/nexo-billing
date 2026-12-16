@@ -1,0 +1,52 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: config/Dockerfile
+    container_name: ap132-api
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ap132_data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    build:
+      context: ..
+      dockerfile: config/Dockerfile
+    container_name: ap132-worker
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    command: ["python", "-m", "workers.scheduler"]
+    volumes:
+      - ap132_data:/app/data
+    depends_on:
+      - api
+
+  # Descomente para expor com HTTPS automático na VPS:
+  # caddy:
+  #   image: caddy:2-alpine
+  #   container_name: ap132-caddy
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+  #     - caddy_data:/data
+  #     - caddy_config:/config
+  #   depends_on:
+  #     - api
+
+volumes:
+  ap132_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --surface-canvas: #0b0f14;
+    --surface-card: #121821;
+    --surface-elevated: #171f2b;
+    --border-subtle: #1f2937;
+    --ink-primary: #f1f5f9;
+    --ink-secondary: #94a3b8;
+    --accent-ok: #10b981;
+  }
+
+  body {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
