@@ -20,8 +20,8 @@ from backend.schemas import AuthUserResponse, LoginRequest
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 _FAILED_LOGINS: dict[str, list[float]] = defaultdict(list)
-MAX_FAILED_ATTEMPTS = 10
-WINDOW_SECONDS = 300
+MAX_FAILED_ATTEMPTS = 5
+WINDOW_SECONDS = 900
 
 
 def _check_rate_limit(client_ip: str) -> None:
@@ -41,7 +41,8 @@ def _record_failure(client_ip: str) -> None:
 
 @router.post("/login", response_model=AuthUserResponse)
 def login(payload: LoginRequest, request: Request, response: Response, settings: AppSettings):
-    client_ip = request.client.host if request.client else "unknown"
+    # Atrás do gateway o peer é sempre o mesmo; o IP de verdade vem no X-Real-IP do nginx.
+    client_ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "unknown")
     _check_rate_limit(client_ip)
 
     valid_user = hmac.compare_digest(payload.username.strip(), settings.admin_username.strip())
