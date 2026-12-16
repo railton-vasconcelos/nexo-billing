@@ -43,9 +43,9 @@ export function Layout({
 }) {
   return (
     <div className="min-h-screen bg-[#0B0F14] text-[#F1F5F9] pb-24 md:pb-0">
-      <div className="mx-auto flex min-h-screen max-w-7xl">
+      <div className="flex min-h-screen">
         {/* Desktop Left Navigation Rail */}
-        <aside className="hidden w-64 shrink-0 border-r border-[#1B2432] bg-[#0F141C] md:flex md:flex-col">
+        <aside className="hidden w-64 shrink-0 border-r border-[#1B2432] bg-[#0F141C] md:sticky md:top-0 md:flex md:h-screen md:flex-col">
           <div className="flex items-center gap-3 border-b border-[#1B2432] px-5 py-5">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
               <ReceiptText className="h-5 w-5" />
@@ -114,7 +114,6 @@ export function Layout({
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
                 <ReceiptText className="h-4 w-4" />
               </div>
-              <span className="text-sm font-bold text-white">AP132</span>
             </div>
 
             <div className="flex items-center gap-1 rounded-xl border border-[#222E3E] bg-[#121821] p-1">
@@ -126,7 +125,7 @@ export function Layout({
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="min-w-[144px] px-2 text-center text-sm font-semibold text-white tabular-nums">
+              <span className="min-w-[132px] px-1 sm:min-w-[144px] sm:px-2 text-center text-sm font-semibold text-white tabular-nums">
                 {formatMonthLabel(selectedMonth)}
               </span>
               <button
@@ -142,10 +141,10 @@ export function Layout({
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#222E3E] bg-[#121821] px-3 py-1.5 text-xs font-medium text-[#CBD5E1] hover:bg-[#1A2433] md:hidden cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#222E3E] bg-[#121821] p-2 text-[#CBD5E1] hover:bg-[#1A2433] md:hidden cursor-pointer"
+              aria-label="Sair"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              Sair
+              <LogOut className="h-4 w-4" />
             </button>
           </header>
 

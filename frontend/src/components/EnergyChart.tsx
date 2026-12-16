@@ -47,7 +47,7 @@ export function EnergyChart({ refreshKey }: { refreshKey: unknown }) {
               >
                 <span
                   className={`whitespace-nowrap text-[10px] tabular-nums text-[#CBD5E1] ${
-                    i === rows.length - 1 ? '' : 'invisible group-hover:visible group-focus:visible'
+                    i === rows.length - 1 ? 'self-end' : 'invisible group-hover:visible group-focus:visible'
                   }`}
                 >
                   {formatBRL(r.amount)}
