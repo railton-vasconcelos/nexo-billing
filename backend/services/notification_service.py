@@ -115,6 +115,8 @@ def build_private_reminder_text(
         lines.append("👇 A próxima mensagem é o *Pix copia e cola*, já com o valor.")
     lines.append("")
     lines.append("Assim que fizer o Pix, manda o comprovante *aqui no privado* que a baixa cai automaticamente e os lembretes param na hora.")
+    lines.append("")
+    lines.append("✅ Se já tiver pago, é só mandar o comprovante que a baixa é automática.")
     return "\n".join(lines)
 
 
