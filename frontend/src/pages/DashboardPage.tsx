@@ -369,7 +369,7 @@ function SlotButton({ name, slot, busy, onToggle }: { name: string; slot: Slot; 
       <span className="text-[11px] font-medium opacity-80">{slot.label}</span>
       <span className="flex w-full items-center justify-between gap-1.5 text-sm font-semibold">
         {formatBRL(slot.amount)}
-        <span className={`flex items-center gap-1 whitespace-nowrap text-xs font-medium ${slot.status === 'pendente' ? 'text-muted' : ''}`}>
+        <span className={`flex items-center gap-1 whitespace-nowrap text-xs font-medium ${slot.status === 'pendente' ? 'text-pending' : ''}`}>
           {isPaid &&
             (CUTE ? (
               <Heart className="h-3.5 w-3.5 fill-current" aria-hidden="true" />

@@ -123,7 +123,7 @@ export function Layout({
                 onClick={() => onSelectTab(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={`flex h-10 items-center gap-2 whitespace-nowrap rounded-[10px] px-3 text-[13px] font-medium transition-colors cursor-pointer ${
-                  isActive ? 'bg-raised text-ink' : 'text-muted hover:text-ink'
+                  isActive ? 'bg-nav-active-bg text-nav-active' : 'text-muted hover:text-ink'
                 }`}
               >
                 <Icon className="h-4 w-4" />
