@@ -112,6 +112,11 @@ def init_db(engine: Engine | None = None) -> None:
     if "nickname" not in {c["name"] for c in inspect(target_engine).get_columns("residents")}:
         with target_engine.begin() as conn:
             conn.execute(text("ALTER TABLE residents ADD COLUMN nickname VARCHAR(60)"))
+    cycle_cols = {c["name"] for c in inspect(target_engine).get_columns("billing_cycles")}
+    for col in ("water_bill_amount", "bank_fee_amount"):
+        if col not in cycle_cols:
+            with target_engine.begin() as conn:
+                conn.execute(text(f"ALTER TABLE billing_cycles ADD COLUMN {col} NUMERIC(10, 2) NOT NULL DEFAULT 0"))
 
 
 def resolve_unit_settings(unit: str | None) -> Settings:

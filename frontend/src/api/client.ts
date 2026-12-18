@@ -71,6 +71,8 @@ export const api = {
       condo_amount: number;
       internet_amount: number;
       iptu_amount: number;
+      water_bill_amount: number;
+      bank_fee_amount: number;
       rent_amount: number;
       apartment_fund_fee: number;
       water_fee: number;

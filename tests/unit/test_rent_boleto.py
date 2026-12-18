@@ -77,7 +77,8 @@ def test_import_fills_cycle_and_sends_group_and_payer(tmp_path, test_settings, f
         cycle = get_or_create_cycle(db, apj, "2026-12")
         assert outcome["status"] == "success", outcome
         assert (cycle.rent_amount, cycle.iptu_amount) == (Decimal("490.00"), Decimal("19.03"))
-        assert sorted(e.amount for e in cycle.extra_expenses) == [Decimal("5.20"), Decimal("127.86")]
+        assert (cycle.water_bill_amount, cycle.bank_fee_amount) == (Decimal("127.86"), Decimal("5.20"))
+        assert cycle.extra_expenses == []
         # (642,09 + 79,99) / 3
         assert {c.total_amount for c in cycle.charges} == {Decimal("240.69")}
 
@@ -87,3 +88,19 @@ def test_import_fills_cycle_and_sends_group_and_payer(tmp_path, test_settings, f
     assert "Imanne" in to_payer[0] and "código de barras" in to_payer[0]
     assert to_payer[1] == "34191090081330340878895315580001116560000064209"
     assert "já enviado" in again["reason"]
+
+
+def test_existing_database_gets_new_cycle_columns(tmp_path):
+    import sqlite3
+
+    from backend.db.session import build_engine, init_db
+
+    db_file = tmp_path / "old.db"
+    with sqlite3.connect(db_file) as conn:
+        conn.execute("CREATE TABLE residents (id INTEGER PRIMARY KEY, nickname VARCHAR(60))")
+        conn.execute("CREATE TABLE billing_cycles (id INTEGER PRIMARY KEY, rent_amount NUMERIC)")
+        conn.execute("INSERT INTO billing_cycles (id, rent_amount) VALUES (1, 490)")
+    init_db(build_engine(f"sqlite:///{db_file}"))
+    with sqlite3.connect(db_file) as conn:
+        row = conn.execute("SELECT water_bill_amount, bank_fee_amount FROM billing_cycles").fetchone()
+    assert row == (0, 0)

@@ -63,6 +63,8 @@ export interface CycleSummary {
   condo_amount: string;
   internet_amount: string;
   iptu_amount: string;
+  water_bill_amount: string;
+  bank_fee_amount: string;
   rent_amount: string;
   extra_expenses_total: string;
   extra_expenses: ExtraExpense[];
