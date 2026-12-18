@@ -44,7 +44,7 @@ export function LogsPage() {
           </p>
         </div>
 
-        <div className="flex gap-1 rounded-xl border border-[#1F2937] bg-[#121821] p-1 text-xs">
+        <div className="flex w-full gap-1 rounded-xl border border-[#1F2937] bg-[#121821] p-1 text-xs sm:w-auto">
           {(
             [
               ['notifications', 'WhatsApp'],
@@ -56,7 +56,7 @@ export function LogsPage() {
               key={id}
               type="button"
               onClick={() => setSubTab(id)}
-              className={`rounded-lg px-3 py-1.5 font-medium transition-colors cursor-pointer ${
+              className={`min-h-9 flex-1 rounded-lg px-3 py-1.5 font-medium transition-colors cursor-pointer sm:flex-none ${
                 subTab === id ? 'bg-[#202C3D] text-white' : 'text-[#8496AD] hover:text-white'
               }`}
             >
@@ -142,7 +142,7 @@ export function LogsPage() {
               className="rounded-2xl border border-[#1F2937] bg-[#121821] p-4 space-y-1.5 text-xs"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <span className="rounded-lg bg-[#1A2433] px-2.5 py-0.5 font-semibold text-emerald-300">
                     {a.action}
                   </span>

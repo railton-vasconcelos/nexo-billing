@@ -10,7 +10,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from backend.db.session import get_session_factory, init_db
+from backend.db.session import init_db, session_factory_for
 from backend.integrations.enel_email import EnelEmailFetcher
 from backend.integrations.evolution_client import EvolutionClient
 from backend.services.cycle_service import run_enel_sync, today_in_tz
@@ -24,10 +24,12 @@ from config.settings import Settings, get_settings
 logger = logging.getLogger(__name__)
 
 
-def _acquire_session(db_session: Session | None) -> tuple[Session, bool]:
+def _acquire_session(db_session: Session | None, cfg: Settings) -> tuple[Session, bool]:
     if db_session is not None:
         return db_session, False
-    return get_session_factory()(), True
+    session = session_factory_for(cfg.database_url)()
+    session.info["base_due_day"] = cfg.base_due_day
+    return session, True
 
 
 def job_daily_enel_sync(
@@ -42,7 +44,7 @@ def job_daily_enel_sync(
     cfg = settings or get_settings()
     effective_today = today or today_in_tz(cfg)
     billing_month = f"{effective_today.year:04d}-{effective_today.month:02d}"
-    session, should_close = _acquire_session(db_session)
+    session, should_close = _acquire_session(db_session, cfg)
     try:
         log_entry, cycle = run_enel_sync(
             session,
@@ -97,7 +99,7 @@ def job_monthly_group_summary(
 ) -> dict[str, object]:
     """Send monthly billing summary in WhatsApp group on the 1st of every month."""
     cfg = settings or get_settings()
-    session, should_close = _acquire_session(db_session)
+    session, should_close = _acquire_session(db_session, cfg)
     try:
         result = send_monthly_group_summary(
             session,
@@ -126,7 +128,7 @@ def job_daily_private_reminders(
 ) -> dict[str, object]:
     """Send 1x/day private WhatsApp reminders to pending residents in active windows (4-5+, 9-10+)."""
     cfg = settings or get_settings()
-    session, should_close = _acquire_session(db_session)
+    session, should_close = _acquire_session(db_session, cfg)
     try:
         counts = send_daily_private_reminders(
             session,

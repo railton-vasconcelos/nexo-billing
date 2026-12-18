@@ -81,6 +81,8 @@ def _build_cycle_summary(
     day5_total = None
     energy_per_resident = None
 
+    due_day = settings.base_due_day
+
     if active_count > 0:
         d5 = calculate_day5_charge(
             condo_amount=cycle.condo_amount,
@@ -92,6 +94,7 @@ def _build_cycle_summary(
             apartment_fund_fee=cycle.apartment_fund_fee,
             water_fee=cycle.water_fee,
             extra_expenses_total=extra_expenses_total,
+            due_day=due_day,
         )
         day5_base_share = d5.base_share_per_resident
         day5_total = d5.total_per_resident

@@ -1,4 +1,4 @@
-"""SQLAlchemy 2.0 ORM models for AP132."""
+"""SQLAlchemy 2.0 ORM models for Nexo."""
 
 from __future__ import annotations
 

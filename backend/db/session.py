@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from pathlib import Path
+from typing import Annotated
 
+from fastapi import Header, HTTPException
 from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.db.base import Base
-from config.settings import get_settings
+from config.settings import Settings, get_settings
+from config.units import DEFAULT_UNIT, get_unit_settings
 
 
 def _ensure_sqlite_dir(database_url: str) -> None:
@@ -68,6 +71,22 @@ def get_session_factory() -> sessionmaker[Session]:
     return _session_factory
 
 
+_extra_factories: dict[str, sessionmaker[Session]] = {}
+
+
+def session_factory_for(database_url: str) -> sessionmaker[Session]:
+    """Session factory for a unit database; the default one keeps the global engine."""
+    if database_url == get_settings().database_url:
+        return get_session_factory()
+    if database_url not in _extra_factories:
+        engine = build_engine(database_url)
+        init_db(engine)
+        _extra_factories[database_url] = sessionmaker(
+            bind=engine, autocommit=False, autoflush=False, expire_on_commit=False
+        )
+    return _extra_factories[database_url]
+
+
 def reset_db_engine(database_url: str | None = None) -> Engine:
     """Reinitialize global engine/sessionmaker (useful for tests)."""
     global _engine, _session_factory
@@ -95,8 +114,19 @@ def init_db(engine: Engine | None = None) -> None:
             conn.execute(text("ALTER TABLE residents ADD COLUMN nickname VARCHAR(60)"))
 
 
-def get_db() -> Generator[Session, None, None]:
-    session = get_session_factory()()
+def resolve_unit_settings(unit: str | None) -> Settings:
+    try:
+        return get_unit_settings(unit or DEFAULT_UNIT)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Unidade desconhecida.") from exc
+
+
+def get_db(
+    x_unit: Annotated[str | None, Header(alias="X-Unit")] = None,
+) -> Generator[Session, None, None]:
+    settings = resolve_unit_settings(x_unit)
+    session = session_factory_for(settings.database_url)()
+    session.info["base_due_day"] = settings.base_due_day
     try:
         yield session
     finally:

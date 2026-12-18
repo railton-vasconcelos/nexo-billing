@@ -1,1 +1,1 @@
-"""Scheduled background workers for AP132."""
+"""Scheduled background workers for Nexo."""
