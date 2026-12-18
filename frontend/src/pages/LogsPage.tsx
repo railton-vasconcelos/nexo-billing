@@ -37,14 +37,14 @@ export function LogsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Histórico & Logs</h1>
-          <p className="mt-1 text-sm text-[#94A3B8]">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Histórico & Logs</h1>
+          <p className="mt-1 text-sm text-muted">
             Rastreabilidade completa de disparos WhatsApp, importações da Enel Ceará e auditoria de
             baixas.
           </p>
         </div>
 
-        <div className="flex w-full gap-1 rounded-xl border border-[#1F2937] bg-[#121821] p-1 text-xs sm:w-auto">
+        <div className="flex w-full gap-1 rounded-xl border border-line bg-surface p-1 text-xs sm:w-auto">
           {(
             [
               ['notifications', 'WhatsApp'],
@@ -57,7 +57,7 @@ export function LogsPage() {
               type="button"
               onClick={() => setSubTab(id)}
               className={`min-h-9 flex-1 rounded-lg px-3 py-1.5 font-medium transition-colors cursor-pointer sm:flex-none ${
-                subTab === id ? 'bg-[#202C3D] text-white' : 'text-[#8496AD] hover:text-white'
+                subTab === id ? 'bg-raised text-ink' : 'text-muted hover:text-ink'
               }`}
             >
               {label}
@@ -82,18 +82,18 @@ export function LogsPage() {
             {notifications.map((n) => (
               <div
                 key={n.id}
-                className="rounded-2xl border border-[#1F2937] bg-[#121821] p-4 space-y-2 text-xs"
+                className="rounded-2xl border border-line bg-surface p-4 space-y-2 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <StatusBadge status={n.status} />
-                    <span className="font-semibold text-white">{n.notification_type}</span>
-                    <span className="break-all text-[#8496AD] tabular-nums">{n.target_jid}</span>
+                    <span className="font-semibold text-ink">{n.notification_type}</span>
+                    <span className="break-all text-muted tabular-nums">{n.target_jid}</span>
                   </div>
-                  <span className="text-[#64748B] tabular-nums">{formatDateTimeBR(n.created_at)}</span>
+                  <span className="text-muted tabular-nums">{formatDateTimeBR(n.created_at)}</span>
                 </div>
-                {n.error_detail && <p className="text-rose-300">{n.error_detail}</p>}
-                <p className="line-clamp-2 break-words text-[#94A3B8] whitespace-pre-line">{n.message_preview}</p>
+                {n.error_detail && <p className="text-bad">{n.error_detail}</p>}
+                <p className="line-clamp-2 break-words text-muted whitespace-pre-line">{n.message_preview}</p>
               </div>
             ))}
           </div>
@@ -110,20 +110,20 @@ export function LogsPage() {
             {enelLogs.map((l) => (
               <div
                 key={l.id}
-                className="rounded-2xl border border-[#1F2937] bg-[#121821] p-4 space-y-2 text-xs"
+                className="rounded-2xl border border-line bg-surface p-4 space-y-2 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <StatusBadge status={l.status} />
                     {l.amount_found && (
-                      <span className="font-bold text-white tabular-nums">
+                      <span className="font-bold text-ink tabular-nums">
                         {formatBRL(l.amount_found)}
                       </span>
                     )}
                   </div>
-                  <span className="text-[#64748B] tabular-nums">{formatDateTimeBR(l.created_at)}</span>
+                  <span className="text-muted tabular-nums">{formatDateTimeBR(l.created_at)}</span>
                 </div>
-                <p className="break-words text-[#CBD5E1]">{l.reason}</p>
+                <p className="break-words text-ink">{l.reason}</p>
               </div>
             ))}
           </div>
@@ -139,20 +139,20 @@ export function LogsPage() {
           {auditLogs.map((a) => (
             <div
               key={a.id}
-              className="rounded-2xl border border-[#1F2937] bg-[#121821] p-4 space-y-1.5 text-xs"
+              className="rounded-2xl border border-line bg-surface p-4 space-y-1.5 text-xs"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <span className="rounded-lg bg-[#1A2433] px-2.5 py-0.5 font-semibold text-emerald-300">
+                  <span className="rounded-lg bg-raised px-2.5 py-0.5 font-semibold text-ok">
                     {a.action}
                   </span>
-                  <span className="text-[#94A3B8]">
-                    {a.entity_type} #{a.entity_id} · por <strong className="text-white">{a.actor}</strong>
+                  <span className="text-muted">
+                    {a.entity_type} #{a.entity_id} · por <strong className="text-ink">{a.actor}</strong>
                   </span>
                 </div>
-                <span className="text-[#64748B] tabular-nums">{formatDateTimeBR(a.created_at)}</span>
+                <span className="text-muted tabular-nums">{formatDateTimeBR(a.created_at)}</span>
               </div>
-              {a.note && <p className="text-[#CBD5E1]">{a.note}</p>}
+              {a.note && <p className="text-ink">{a.note}</p>}
             </div>
           ))}
         </div>
