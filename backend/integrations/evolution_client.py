@@ -13,6 +13,9 @@ from config.settings import Settings
 
 logger = logging.getLogger(__name__)
 
+# JID dos grupos já achados pelo nome: (url, instância, nome) -> JID.
+_GROUP_JID_CACHE: dict[tuple[str, str, str], str] = {}
+
 
 @dataclass(frozen=True)
 class EvolutionSendResult:
@@ -40,6 +43,30 @@ class EvolutionClient:
             "apikey": self.api_key,
             "Content-Type": "application/json",
         }
+
+    def find_group_jid(self, name: str) -> str | None:
+        """JID do grupo cujo nome bate com `name` (sem diferenciar maiúsculas), ou None."""
+        wanted = name.strip().casefold()
+        if not wanted or not self.is_configured:
+            return None
+        key = (self.base_url, self.instance, wanted)
+        if key in _GROUP_JID_CACHE:
+            return _GROUP_JID_CACHE[key]
+        url = f"{self.base_url}/group/fetchAllGroups/{self.instance}"
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                response = client.get(url, params={"getParticipants": "false"}, headers=self._headers())
+            response.raise_for_status()
+            groups = response.json()
+        except Exception:
+            logger.exception("Evolution fetchAllGroups falhou ao procurar o grupo %r", name)
+            return None
+        for group in groups if isinstance(groups, list) else []:
+            if str(group.get("subject", "")).strip().casefold() == wanted and group.get("id"):
+                _GROUP_JID_CACHE[key] = group["id"]
+                return group["id"]
+        logger.warning("Grupo %r não encontrado na instância %s", name, self.instance)
+        return None
 
     def send_text(self, target: str, text: str) -> EvolutionSendResult:
         """Send a WhatsApp text message to a private number or group JID without raising."""
@@ -159,3 +186,12 @@ def _decode_base64_payload(raw_b64: str) -> bytes | None:
     except Exception:
         logger.warning("Falha ao decodificar base64 de mídia Pix.")
         return None
+
+
+def resolve_group_target(settings: Settings, client: Any) -> str:
+    """Destino das mensagens de grupo: o grupo pelo nome (EVOLUTION_GROUP_NAME), se houver;
+    senão o EVOLUTION_GROUP_JID. Nome sem grupo achado devolve vazio, para não cair em outro chat."""
+    name = settings.evolution_group_name.strip()
+    if name:
+        return client.find_group_jid(name) or ""
+    return settings.evolution_group_jid.strip()

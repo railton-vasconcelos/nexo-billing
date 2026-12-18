@@ -25,6 +25,10 @@ class FakeEvolutionClient:
     sent_documents: list[tuple[str, str, bytes, str]] = field(default_factory=list)
     media_bytes_map: dict[str, bytes] = field(default_factory=dict)
     should_fail: bool = False
+    groups: dict[str, str] = field(default_factory=dict)
+
+    def find_group_jid(self, name: str) -> str | None:
+        return self.groups.get(name)
 
     @property
     def is_configured(self) -> bool:

@@ -4,6 +4,7 @@ import {
   ChevronRight,
   ClipboardList,
   FileCheck2,
+  Heart,
   Home,
   LogOut,
   ReceiptText,
@@ -101,11 +102,14 @@ export function Layout({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-canvas text-ink pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="min-h-screen text-ink pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0">
       {/* Desktop: barra superior com as abas no lugar da sidebar */}
       <header className="sticky top-0 z-20 hidden h-16 items-center gap-5 border-b border-line bg-canvas/90 px-6 backdrop-blur-md md:flex">
         <div className="flex items-center gap-2.5">
-          <span className="text-[17px] font-bold tracking-tight">Nexo</span>
+          <span className="flex items-center gap-1.5 text-[17px] font-bold tracking-tight">
+            Nexo
+            {currentUnit.id === 'apj' && <Heart className="h-4 w-4 fill-accent text-accent" aria-hidden="true" />}
+          </span>
           <UnitSelect compact />
         </div>
         <nav aria-label="Navegação principal" className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto">

@@ -8,7 +8,7 @@ import { currentUnit } from './units';
 document.documentElement.dataset.unit = currentUnit.id;
 document
   .querySelector('meta[name="theme-color"]')
-  ?.setAttribute('content', currentUnit.id === 'apj' ? '#170B18' : '#0C0C0E');
+  ?.setAttribute('content', currentUnit.id === 'apj' ? '#3D1631' : '#0C0C0E');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

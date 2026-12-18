@@ -58,7 +58,7 @@ def test_import_fills_cycle_and_sends_group_and_payer(tmp_path, test_settings, f
     apj = build_unit_settings("apj", test_settings)
     apj.database_url = f"sqlite:///{tmp_path}/apj.db"
     apj.enel_invoices_dir = str(tmp_path / "enel")
-    apj.evolution_group_jid = "1@g.us"
+    fake_evolution.groups = {"APJ Benfica": "1@g.us"}
     apj.pix_display_key, apj.pix_utilities_key = "rent@x.com", "util@x.com"
     apj.rent_payer_phone = "85921489480"
     with session_factory_for(apj.database_url)() as db:

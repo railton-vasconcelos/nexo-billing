@@ -1,5 +1,5 @@
 import { EnergyChart } from '../components/EnergyChart';
-import { FileUp, Mail, Plus, RefreshCw, Save, ShoppingBag, Trash2, Zap } from 'lucide-react';
+import { FileUp, Heart, Mail, Plus, RefreshCw, Save, ShoppingBag, Trash2, Zap } from 'lucide-react';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { api, ApiError, formatBRL, formatDateTimeBR, formatMonthLabel } from '../api/client';
 import { ErrorBanner, LoadingSkeleton } from '../components/FeedbackStates';
@@ -387,7 +387,10 @@ export function CycleConfigPage({
         </div>
 
         <section className="rounded-[18px] border border-line bg-surface p-5">
-          <div className="text-[13px] text-muted">Total do mês</div>
+          <div className="flex items-center gap-1.5 text-[13px] text-muted">
+            <Heart className="h-3.5 w-3.5 fill-accent text-accent" aria-hidden="true" />
+            Total do mês
+          </div>
           <div className="mt-1 text-[38px] font-semibold leading-tight tracking-[-0.035em] tabular-nums">
             {formatBRL(monthTotal)}
           </div>
