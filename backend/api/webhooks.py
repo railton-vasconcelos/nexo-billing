@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from backend.api.deps import AppSettings, DbSession, verify_webhook_secret
-from backend.services.webhook_service import process_evolution_webhook
+from backend.services.unit_router import route_evolution_webhook
 
 router = APIRouter(prefix="/api/webhooks", tags=["webhooks"])
 
@@ -18,4 +18,4 @@ def receive_evolution_webhook(
     db: DbSession,
     settings: AppSettings,
 ):
-    return process_evolution_webhook(db, settings=settings, payload=payload)
+    return route_evolution_webhook(settings, payload, db)

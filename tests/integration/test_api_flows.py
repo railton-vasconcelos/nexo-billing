@@ -96,7 +96,7 @@ def test_health_spa_serving_and_receipt_manual_review_flow(
     # Built SPA frontend should be served on /
     spa = auth_client.get("/")
     assert spa.status_code == 200
-    assert "AP132" in spa.text
+    assert "Nexo" in spa.text
 
     # Create resident + send unreadable/divergent receipt via HTTP webhook -> review manually -> OK
     res = auth_client.post(

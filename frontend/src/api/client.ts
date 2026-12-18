@@ -9,6 +9,7 @@ import type {
   PixReceipt,
   Resident,
 } from '../types';
+import { currentUnit } from '../units';
 
 export class ApiError extends Error {
   status: number;
@@ -23,6 +24,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
+      'X-Unit': currentUnit.id,
       ...(init?.headers ?? {}),
     },
     ...init,
@@ -106,6 +108,7 @@ export const api = {
     const res = await fetch(`/api/cycles/${month}/energy-pdf`, {
       method: 'POST',
       credentials: 'include',
+      headers: { 'X-Unit': currentUnit.id },
       body: form,
     });
     if (!res.ok) {
@@ -218,6 +221,13 @@ export function formatMonthLabel(ym: string): string {
   const d = new Date(year, month - 1, 1);
   const label = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
   return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+export function formatMonthShort(ym: string): string {
+  const [year, month] = ym.split('-').map(Number);
+  if (!year || !month) return ym;
+  const label = new Date(year, month - 1, 1).toLocaleDateString('pt-BR', { month: 'short' });
+  return `${label.charAt(0).toUpperCase()}${label.slice(1).replace('.', '')}/${String(year).slice(2)}`;
 }
 
 export function shiftMonth(ym: string, delta: number): string {

@@ -82,6 +82,7 @@ def sync_cycle_charges(db: Session, cycle: BillingCycle) -> None:
         db.scalars(select(Resident).where(Resident.active.is_(True)).order_by(Resident.name.asc()))
     )
     active_ids = {r.id for r in active_residents}
+    due_day = db.info.get("base_due_day", 5)
     count = len(active_residents)
     cycle.active_residents_snapshot = count
 
@@ -117,6 +118,7 @@ def sync_cycle_charges(db: Session, cycle: BillingCycle) -> None:
         apartment_fund_fee=cycle.apartment_fund_fee,
         water_fee=cycle.water_fee,
         extra_expenses_total=extra_expenses_total,
+        due_day=due_day,
     )
 
     for resident in active_residents:
@@ -365,6 +367,8 @@ def _send_enel_pdf_to_group_if_needed(
         f"• Vencimento: *{due_str}*{per_resident_str}\n\n"
         f"📄 Segue o PDF da conta em anexo (já desbloqueado)."
     )
+    if settings.pix_utilities_key:
+        caption += f"\n🔑 Pix da energia: `{settings.pix_utilities_key}`"
     client = evolution or EvolutionClient(settings)
     res = client.send_document(
         target=target_group,

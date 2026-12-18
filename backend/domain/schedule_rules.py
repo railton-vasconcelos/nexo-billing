@@ -1,4 +1,4 @@
-"""Pure scheduling window rules for AP132 automated WhatsApp messaging."""
+"""Pure scheduling window rules for Nexo automated WhatsApp messaging."""
 
 from __future__ import annotations
 
@@ -16,8 +16,6 @@ def reminder_window_start(charge_type: str, due_date: date) -> date:
     - dia_5: starts on day 4 (covers days 4 and 5, plus overdue if enabled)
     - energia_dia_10: starts on day 9 (covers days 9 and 10, plus overdue if enabled)
     """
-    if charge_type == "dia_5":
-        return date(due_date.year, due_date.month, 4)
     if charge_type == "energia_dia_10":
         return date(due_date.year, due_date.month, 9)
     return due_date - timedelta(days=1)
@@ -37,9 +35,7 @@ def is_in_reminder_window(
         return False
 
     base_due = due_date
-    if charge_type == "dia_5":
-        base_due = max(due_date, date(due_date.year, due_date.month, 5))
-    elif charge_type == "energia_dia_10":
+    if charge_type == "energia_dia_10":
         base_due = max(due_date, date(due_date.year, due_date.month, 10))
 
     if today <= base_due:

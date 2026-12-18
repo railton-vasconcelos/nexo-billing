@@ -1,4 +1,4 @@
-"""Pure financial calculation rules for AP132 monthly billing cycles."""
+"""Pure financial calculation rules for Nexo monthly billing cycles."""
 
 from __future__ import annotations
 
@@ -73,6 +73,7 @@ def calculate_day5_charge(
     apartment_fund_fee: Decimal = Decimal("10.00"),
     water_fee: Decimal = Decimal("7.00"),
     extra_expenses_total: Decimal = Decimal("0.00"),
+    due_day: int = 5,
 ) -> Day5Calculation:
     """Calculate the day-5 installment per active resident.
 
@@ -121,7 +122,7 @@ def calculate_day5_charge(
         water_fee=water,
         extra_fees_total=extra_fees,
         total_per_resident=total_per_resident,
-        due_date=date(year, month, 5),
+        due_date=date(year, month, due_day),
     )
 
 
