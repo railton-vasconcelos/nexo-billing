@@ -57,3 +57,15 @@ def test_apj_group_message_has_two_pix_keys(tmp_path, test_settings, fake_evolut
     assert "R$ 300,00 (boleto do aluguel): `rent@x.com`" in text
     assert "R$ 26,66 (internet): `util@x.com`" in text
     assert "comprovante" not in text
+
+
+def test_apj_group_is_found_by_name_not_jid(test_settings, fake_evolution):
+    from backend.integrations.evolution_client import resolve_group_target
+
+    apj = build_unit_settings("apj", test_settings)
+    apj.evolution_group_jid = "notas@g.us"
+    assert apj.evolution_group_name == "APJ Benfica"
+    assert resolve_group_target(apj, fake_evolution) == ""
+    fake_evolution.groups = {"APJ Benfica": "benfica@g.us"}
+    assert resolve_group_target(apj, fake_evolution) == "benfica@g.us"
+    assert resolve_group_target(test_settings, fake_evolution) == test_settings.evolution_group_jid

@@ -31,6 +31,8 @@ def _apj_defaults(base: Settings) -> dict[str, object]:
     return {
         **{name: fields[name].default for name in own},
         "unit_name": "Apartamento J",
+        # Resumo, contas e PDFs vão pro grupo das 4 moradoras.
+        "evolution_group_name": "APJ Benfica",
         "database_url": f"sqlite:///{data_dir}/apj.db",
         "diagnostics_dir": str(data_dir / "apj" / "diagnostics"),
         "enel_invoices_dir": str(data_dir / "apj" / "enel_invoices"),
