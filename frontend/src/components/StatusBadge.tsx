@@ -16,7 +16,7 @@ const STATUS_CONFIG: Record<
   },
   pendente: {
     label: 'Pendente',
-    className: 'bg-raised text-muted border-line',
+    className: 'bg-pending-bg text-pending border-pending-line',
     icon: Clock,
   },
   em_analise: {
