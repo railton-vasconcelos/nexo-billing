@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Tokens de cor: as utilities (bg-surface, text-muted, border-line...) leem as variáveis
-   --t-*, e cada unidade troca só os valores. AP132 = grafite; APJ = ameixa/rosé. */
+   --t-*, e cada unidade troca só os valores. AP132 = grafite; APJ = neutro aquecido com rosé só como acento. */
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --color-canvas: var(--t-canvas);
@@ -17,6 +17,11 @@
   --color-ok: var(--t-ok);
   --color-warn: var(--t-warn);
   --color-bad: var(--t-bad);
+  --color-pending: var(--t-pending);
+  --color-pending-bg: var(--t-pending-bg);
+  --color-pending-line: var(--t-pending-line);
+  --color-nav-active: var(--t-nav-active);
+  --color-nav-active-bg: var(--t-nav-active-bg);
 }
 
 @layer base {
@@ -37,24 +42,36 @@
     --t-bad: #f49a8c;
     --t-progress: var(--t-accent);
     --t-glow: transparent;
+    --t-pending: var(--t-muted);
+    --t-pending-bg: var(--t-raised);
+    --t-pending-line: var(--t-line);
+    --t-nav-active: var(--t-ink);
+    --t-nav-active-bg: var(--t-raised);
   }
 
+  /* APJ — 60% neutros escuros aquecidos, 30% tipografia neutra, 10% rosé (#f272a8)
+     só em marca, navegação ativa, progresso, foco e ação primária. Contraste AA verificado. */
   :root[data-unit="apj"] {
-    --t-canvas: #3d1631;
-    --t-surface: #4b1e3e;
-    --t-raised: #5a294c;
-    --t-line: #73395f;
-    --t-ink: #fff2f8;
-    --t-muted: #f2c9dd;
-    --t-accent: #ffb0d4;
-    --t-primary: #ffc2de;
-    --t-on-primary: #5a1840;
-    --t-track: #6a3157;
-    --t-ok: #ffc4e0;
-    --t-warn: #ffd59a;
-    --t-bad: #ffa27f;
-    --t-progress: linear-gradient(90deg, #ff9cc9, #d7a8ff);
-    --t-glow: radial-gradient(900px 420px at 50% -160px, #6e2858 0%, transparent 70%);
+    --t-canvas: #111014;
+    --t-surface: #1a181e;
+    --t-raised: #232028;
+    --t-line: #2e2a35;
+    --t-ink: #f7f5f9;
+    --t-muted: #9e98a8;
+    --t-accent: #f272a8;
+    --t-primary: #f272a8;
+    --t-on-primary: #111014;
+    --t-track: #2e2a35;
+    --t-ok: #4ade80;
+    --t-warn: #fdba74;
+    --t-bad: #f87171;
+    --t-pending: #fbbf24;
+    --t-pending-bg: color-mix(in srgb, #fbbf24 12%, transparent);
+    --t-pending-line: color-mix(in srgb, #fbbf24 30%, transparent);
+    --t-nav-active: #f272a8;
+    --t-nav-active-bg: color-mix(in srgb, #f272a8 14%, transparent);
+    --t-progress: #f272a8;
+    --t-glow: radial-gradient(900px 420px at 50% -160px, rgb(242 114 168 / 0.07) 0%, transparent 70%);
   }
 
   html {
