@@ -36,6 +36,8 @@ def build_group_summary_text(cycle: BillingCycle, active_count: int, settings: S
         internet_amount=cycle.internet_amount,
         iptu_amount=cycle.iptu_amount,
         rent_amount=cycle.rent_amount,
+        water_bill_amount=cycle.water_bill_amount,
+        bank_fee_amount=cycle.bank_fee_amount,
         active_residents=active_count,
         billing_month=cycle.billing_month,
         apartment_fund_fee=cycle.apartment_fund_fee,
@@ -53,6 +55,8 @@ def build_group_summary_text(cycle: BillingCycle, active_count: int, settings: S
         *([f"• Condomínio: {_fmt_brl(cycle.condo_amount)}"] if cycle.condo_amount else []),
         f"• Internet: {_fmt_brl(cycle.internet_amount)}",
         *([f"• IPTU: {_fmt_brl(cycle.iptu_amount)}"] if cycle.iptu_amount else []),
+        *([f"• Taxa de água: {_fmt_brl(cycle.water_bill_amount)}"] if cycle.water_bill_amount else []),
+        *([f"• Taxa bancária: {_fmt_brl(cycle.bank_fee_amount)}"] if cycle.bank_fee_amount else []),
     ]
     for exp in extras:
         lines.append(f"• {exp.description}: {_fmt_brl(exp.amount)}")

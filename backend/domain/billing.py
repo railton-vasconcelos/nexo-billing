@@ -70,6 +70,8 @@ def calculate_day5_charge(
     rent_amount: Decimal,
     active_residents: int,
     billing_month: str,
+    water_bill_amount: Decimal = Decimal("0.00"),
+    bank_fee_amount: Decimal = Decimal("0.00"),
     apartment_fund_fee: Decimal = Decimal("10.00"),
     water_fee: Decimal = Decimal("7.00"),
     extra_expenses_total: Decimal = Decimal("0.00"),
@@ -78,7 +80,7 @@ def calculate_day5_charge(
     """Calculate the day-5 installment per active resident.
 
     Rule:
-      1. Sum editable base expenses (condo + internet + IPTU + rent + extra apartment purchases).
+      1. Sum editable base expenses (condo + internet + IPTU + rent + water bill + bank fee + extras).
       2. Divide equally among active residents (ROUND_HALF_UP to cents).
       3. AFTER division, add apartment fund fee (R$ 10.00) + water fee (R$ 7.00).
     """
@@ -90,6 +92,8 @@ def calculate_day5_charge(
         internet_amount,
         iptu_amount,
         rent_amount,
+        water_bill_amount,
+        bank_fee_amount,
         apartment_fund_fee,
         water_fee,
         extra_expenses_total,
@@ -102,11 +106,13 @@ def calculate_day5_charge(
     internet = quantize_money(internet_amount)
     iptu = quantize_money(iptu_amount)
     rent = quantize_money(rent_amount)
+    water_bill = quantize_money(water_bill_amount)
+    bank_fee = quantize_money(bank_fee_amount)
     extras = quantize_money(extra_expenses_total)
     fund = quantize_money(apartment_fund_fee)
     water = quantize_money(water_fee)
 
-    base_total = quantize_money(condo + internet + iptu + rent + extras)
+    base_total = quantize_money(condo + internet + iptu + rent + water_bill + bank_fee + extras)
     base_share = quantize_money(base_total / Decimal(active_residents))
     extra_fees = quantize_money(fund + water)
     total_per_resident = quantize_money(base_share + extra_fees)

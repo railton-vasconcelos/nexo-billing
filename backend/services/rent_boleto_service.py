@@ -22,12 +22,12 @@ from config.settings import Settings
 
 logger = logging.getLogger(__name__)
 
-# Lançamentos do boleto que viram "compras extras"; o prefixo permite trocá-los ao reimportar.
+# Lançamentos do boleto sem campo próprio viram "compras extras"; o prefixo permite trocá-los ao reimportar.
 BOLETO_PREFIX = "Boleto · "
 
 
 def _apply_to_cycle(db: Session, cycle: BillingCycle, boleto: RentBoleto, actor: str) -> None:
-    rent = iptu = Decimal("0")
+    rent = iptu = water = bank_fee = Decimal("0")
     extras: list[tuple[str, Decimal]] = []
     for item in boleto.items:
         low = item.description.lower()
@@ -35,12 +35,23 @@ def _apply_to_cycle(db: Session, cycle: BillingCycle, boleto: RentBoleto, actor:
             rent += item.amount  # descontos abatem do aluguel
         elif "iptu" in low:
             iptu += item.amount
+        elif "água" in low or "agua" in low:
+            water += item.amount
+        elif "cobran" in low or "bancári" in low or "bancari" in low:
+            bank_fee += item.amount
         else:
             extras.append((item.description, item.amount))
 
-    before = {"rent_amount": str(cycle.rent_amount), "iptu_amount": str(cycle.iptu_amount)}
+    before = {
+        "rent_amount": str(cycle.rent_amount),
+        "iptu_amount": str(cycle.iptu_amount),
+        "water_bill_amount": str(cycle.water_bill_amount),
+        "bank_fee_amount": str(cycle.bank_fee_amount),
+    }
     cycle.rent_amount = quantize_money(max(rent, Decimal("0")))
     cycle.iptu_amount = quantize_money(iptu)
+    cycle.water_bill_amount = quantize_money(water)
+    cycle.bank_fee_amount = quantize_money(bank_fee)
     for old in db.scalars(
         select(ExtraExpense).where(
             ExtraExpense.cycle_id == cycle.id, ExtraExpense.description.startswith(BOLETO_PREFIX)
@@ -62,6 +73,8 @@ def _apply_to_cycle(db: Session, cycle: BillingCycle, boleto: RentBoleto, actor:
             "total": str(boleto.total),
             "rent_amount": str(cycle.rent_amount),
             "iptu_amount": str(cycle.iptu_amount),
+            "water_bill_amount": str(cycle.water_bill_amount),
+            "bank_fee_amount": str(cycle.bank_fee_amount),
             "extras": {d: str(a) for d, a in extras},
         },
     )
