@@ -28,9 +28,11 @@ from backend.integrations.enel_email import (
 )
 from backend.integrations.evolution_client import EvolutionClient
 from backend.integrations.pix_extractor import LocalPixExtractor
+from backend.integrations.rent_boleto import looks_like_rent_boleto
 from backend.services.audit_service import record_audit
 from backend.services.cycle_service import get_or_create_cycle, import_enel_pdf, today_in_tz
 from backend.services.notification_service import notify_admin
+from backend.services.rent_boleto_service import import_rent_boleto
 from config.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -290,6 +292,20 @@ def _process_single_entry(
             enel_text, _, _ = unlock_and_extract_enel_pdf(
                 raw_bytes, password=settings.enel_pdf_password
             )
+            if settings.rent_boleto_enabled and looks_like_rent_boleto(enel_text):
+                outcome = import_rent_boleto(
+                    db,
+                    settings=settings,
+                    pdf_bytes=raw_bytes,
+                    filename=str(
+                        ((entry.get("message") or {}).get("documentMessage") or {}).get("fileName")
+                        or "boleto_aluguel.pdf"
+                    ),
+                    evolution=evolution,
+                    actor="admin_whatsapp_pdf",
+                )
+                evolution.send_text(sender_phone, f"🏠 {outcome['reason']}")
+                return {"status": "rent_boleto_imported", "reason": outcome["reason"]}
             if looks_like_enel_invoice_pdf(enel_text):
                 doc_name = str(
                     ((entry.get("message") or {}).get("documentMessage") or {}).get("fileName")

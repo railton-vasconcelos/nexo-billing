@@ -13,6 +13,7 @@ from backend.domain.phone import br_phone_variants
 from backend.integrations.enel_email import looks_like_enel_invoice_pdf, unlock_and_extract_enel_pdf
 from backend.integrations.evolution_client import EvolutionClient
 from backend.integrations.pix_extractor import LocalPixExtractor
+from backend.integrations.rent_boleto import looks_like_rent_boleto
 from backend.services.webhook_service import (
     _detect_media_and_extract,
     _extract_message_entries,
@@ -56,6 +57,8 @@ def _enel_unit(entry: dict[str, Any], base: Settings, units: dict[str, Settings]
             entry=entry, evolution=EvolutionClient(base), extractor=LocalPixExtractor()
         )
         text, _, _ = unlock_and_extract_enel_pdf(raw, password=base.enel_pdf_password)
+        if looks_like_rent_boleto(text):
+            return next((u for u, s in units.items() if s.rent_boleto_enabled), DEFAULT_UNIT)
         if not looks_like_enel_invoice_pdf(text):
             return None
     except Exception:
