@@ -1,4 +1,4 @@
-import { Check, ChevronRight, MessageSquare, Send, Users } from 'lucide-react';
+import { Check, ChevronRight, Heart, MessageSquare, Send, Sparkles, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { api, ApiError, formatBRL, formatDateBR, formatMonthLabel } from '../api/client';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/FeedbackStates';
@@ -6,6 +6,8 @@ import type { Charge, ChargeStatus, CycleSummary } from '../types';
 import { currentUnit } from '../units';
 
 const SPLIT = currentUnit.splitOnly;
+/** Toques delicados (corações, brilhos) só no Apartamento J. */
+const CUTE = currentUnit.id === 'apj';
 
 /** Um botão de status na lista: no AP132 cada parcela tem o seu; no APJ as parcelas
  * da moradora viram um só (soma dos valores, status do conjunto). */
@@ -157,6 +159,12 @@ export function DashboardPage({
       <div className="flex flex-col gap-4 md:sticky md:top-24 md:w-[360px] md:shrink-0">
         {error && <ErrorBanner message={error} onRetry={onReload} />}
         <div>
+          {CUTE && (
+            <p className="mb-1 flex items-center gap-1.5 text-[13px] font-medium text-accent">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Oi, meninas!
+            </p>
+          )}
           <h1 className="text-[22px] font-semibold tracking-tight">{formatMonthLabel(cycle.billing_month)}</h1>
           <p className="mt-1 text-[13px] text-muted">
             Referente a {formatMonthLabel(cycle.reference_month)} · {n}{' '}
@@ -175,10 +183,16 @@ export function DashboardPage({
           </div>
           <div className="mt-4 flex items-center gap-3">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-track">
-              <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
+              <div className="h-full rounded-full transition-[width]" style={{ width: `${pct}%`, background: 'var(--t-progress)' }} />
             </div>
             <span className="text-[13px] font-semibold tabular-nums">{pct}%</span>
           </div>
+          {CUTE && pct === 100 && (
+            <p className="mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-accent">
+              <Heart className="h-4 w-4 fill-accent" aria-hidden="true" />
+              Tudo pago este mês. Obrigada, meninas!
+            </p>
+          )}
           <div className="mt-4 grid grid-cols-2 border-t border-line">
             {kpis.map((k) => (
               <div key={k.label} className="pt-3">
@@ -356,7 +370,12 @@ function SlotButton({ name, slot, busy, onToggle }: { name: string; slot: Slot; 
       <span className="flex w-full items-center justify-between gap-1.5 text-sm font-semibold">
         {formatBRL(slot.amount)}
         <span className={`flex items-center gap-1 whitespace-nowrap text-xs font-medium ${slot.status === 'pendente' ? 'text-muted' : ''}`}>
-          {isPaid && <Check className="h-3.5 w-3.5" strokeWidth={2.4} />}
+          {isPaid &&
+            (CUTE ? (
+              <Heart className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+            ) : (
+              <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
+            ))}
           {busy ? '...' : tone.text}
         </span>
       </span>

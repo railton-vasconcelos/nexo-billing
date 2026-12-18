@@ -23,7 +23,7 @@ from backend.integrations.enel_email import (
     EnelInvoiceResult,
     process_enel_pdf_bytes,
 )
-from backend.integrations.evolution_client import EvolutionClient
+from backend.integrations.evolution_client import EvolutionClient, resolve_group_target
 from backend.services.audit_service import record_audit
 from config.settings import Settings
 
@@ -344,9 +344,10 @@ def _send_enel_pdf_to_group_if_needed(
 ) -> tuple[bool, str | None]:
     if not pdf_bytes or not settings.enel_send_pdf_to_group:
         return False, None
-    target_group = settings.evolution_group_jid.strip()
+    client = evolution or EvolutionClient(settings)
+    target_group = resolve_group_target(settings, client)
     if not target_group:
-        return False, "EVOLUTION_GROUP_JID não configurado."
+        return False, "Grupo do WhatsApp não configurado ou não encontrado."
 
     dedup_key = f"enel_pdf_group:{cycle.id}"
     if not force_send:
@@ -381,7 +382,6 @@ def _send_enel_pdf_to_group_if_needed(
     )
     if settings.pix_utilities_key:
         caption += f"\n🔑 Pix da energia: `{settings.pix_utilities_key}`"
-    client = evolution or EvolutionClient(settings)
     res = client.send_document(
         target=target_group,
         file_bytes=pdf_bytes,

@@ -35,22 +35,26 @@
     --t-ok: #86d9b9;
     --t-warn: #f2c77a;
     --t-bad: #f49a8c;
+    --t-progress: var(--t-accent);
+    --t-glow: transparent;
   }
 
   :root[data-unit="apj"] {
-    --t-canvas: #170b18;
-    --t-surface: #231329;
-    --t-raised: #2f1a36;
-    --t-line: #46294e;
-    --t-ink: #fbeff6;
-    --t-muted: #cdb0c8;
-    --t-accent: #f49ac8;
-    --t-primary: #f49ac8;
-    --t-on-primary: #2b0d20;
-    --t-track: #3a2143;
-    --t-ok: #8eddbf;
-    --t-warn: #f5c584;
-    --t-bad: #ff94a8;
+    --t-canvas: #3d1631;
+    --t-surface: #4b1e3e;
+    --t-raised: #5a294c;
+    --t-line: #73395f;
+    --t-ink: #fff2f8;
+    --t-muted: #f2c9dd;
+    --t-accent: #ffb0d4;
+    --t-primary: #ffc2de;
+    --t-on-primary: #5a1840;
+    --t-track: #6a3157;
+    --t-ok: #ffc4e0;
+    --t-warn: #ffd59a;
+    --t-bad: #ffa27f;
+    --t-progress: linear-gradient(90deg, #ff9cc9, #d7a8ff);
+    --t-glow: radial-gradient(900px 420px at 50% -160px, #6e2858 0%, transparent 70%);
   }
 
   html {
@@ -68,7 +72,7 @@
   }
 
   body {
-    background-color: var(--t-canvas);
+    background: var(--t-glow) no-repeat, var(--t-canvas);
     color: var(--t-ink);
   }
 

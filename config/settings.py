@@ -82,6 +82,8 @@ class Settings(BaseSettings):
     evolution_instance_name: str = ""
     evolution_webhook_secret: str = ""
     evolution_group_jid: str = ""
+    # Nome do grupo (ex.: "APJ Benfica"); quando preenchido, vale mais que o JID.
+    evolution_group_name: str = ""
     evolution_admin_phone: str = ""
     evolution_timeout_seconds: float = 20.0
 
