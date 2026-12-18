@@ -26,7 +26,7 @@ def _apj_defaults(base: Settings) -> dict[str, object]:
         name
         for name in fields
         if name.startswith("pix_") and isinstance(fields[name].default, str)
-    ] + ["evolution_group_jid", "enel_uc", "enel_client_number"]
+    ] + ["evolution_group_jid", "enel_uc", "enel_client_number", "rent_payer_phone"]
     data_dir = Path(base.database_url.removeprefix("sqlite:///")).parent
     return {
         **{name: fields[name].default for name in own},
@@ -37,6 +37,7 @@ def _apj_defaults(base: Settings) -> dict[str, object]:
         "base_due_day": 10,
         # Sem cobrança: só o aviso no grupo quando as contas chegam.
         "collection_enabled": False,
+        "rent_boleto_enabled": True,
         "default_condo_amount": 0,
         "default_internet_amount": "79.99",
         "default_iptu_amount": 0,

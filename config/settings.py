@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     unit_name: str = "AP132"
     base_due_day: int = Field(default=5, ge=1, le=28)
     collection_enabled: bool = True
+    # Boleto da imobiliária: lançado no ciclo e o código vai para quem paga.
+    rent_boleto_enabled: bool = False
+    rent_payer_phone: str = ""
     app_env: str = "development"
     app_timezone: str = "America/Fortaleza"
     api_host: str = "0.0.0.0"
