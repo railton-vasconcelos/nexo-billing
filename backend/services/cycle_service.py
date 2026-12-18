@@ -52,6 +52,8 @@ def get_or_create_cycle(
                 Decimal("0") if month_str.endswith("-01") else settings.default_iptu_amount
             ),
             rent_amount=quantize_money(settings.default_rent_amount),
+            water_bill_amount=Decimal("0.00"),
+            bank_fee_amount=Decimal("0.00"),
             apartment_fund_fee=quantize_money(settings.default_apartment_fund_fee),
             water_fee=quantize_money(settings.default_water_fee),
             energy_amount=None,
@@ -113,6 +115,8 @@ def sync_cycle_charges(db: Session, cycle: BillingCycle) -> None:
         internet_amount=cycle.internet_amount,
         iptu_amount=cycle.iptu_amount,
         rent_amount=cycle.rent_amount,
+        water_bill_amount=cycle.water_bill_amount,
+        bank_fee_amount=cycle.bank_fee_amount,
         active_residents=count,
         billing_month=cycle.billing_month,
         apartment_fund_fee=cycle.apartment_fund_fee,
@@ -183,6 +187,8 @@ def update_cycle_base_values(
     rent_amount: Decimal,
     apartment_fund_fee: Decimal,
     water_fee: Decimal,
+    water_bill_amount: Decimal = Decimal("0.00"),
+    bank_fee_amount: Decimal = Decimal("0.00"),
     actor: str = "admin",
 ) -> BillingCycle:
     before = {
@@ -190,6 +196,8 @@ def update_cycle_base_values(
         "internet_amount": str(cycle.internet_amount),
         "iptu_amount": str(cycle.iptu_amount),
         "rent_amount": str(cycle.rent_amount),
+        "water_bill_amount": str(cycle.water_bill_amount),
+        "bank_fee_amount": str(cycle.bank_fee_amount),
         "apartment_fund_fee": str(cycle.apartment_fund_fee),
         "water_fee": str(cycle.water_fee),
     }
@@ -198,6 +206,8 @@ def update_cycle_base_values(
     cycle.internet_amount = quantize_money(internet_amount)
     cycle.iptu_amount = quantize_money(iptu_amount)
     cycle.rent_amount = quantize_money(rent_amount)
+    cycle.water_bill_amount = quantize_money(water_bill_amount)
+    cycle.bank_fee_amount = quantize_money(bank_fee_amount)
     cycle.apartment_fund_fee = quantize_money(apartment_fund_fee)
     cycle.water_fee = quantize_money(water_fee)
 
@@ -206,6 +216,8 @@ def update_cycle_base_values(
         "internet_amount": str(cycle.internet_amount),
         "iptu_amount": str(cycle.iptu_amount),
         "rent_amount": str(cycle.rent_amount),
+        "water_bill_amount": str(cycle.water_bill_amount),
+        "bank_fee_amount": str(cycle.bank_fee_amount),
         "apartment_fund_fee": str(cycle.apartment_fund_fee),
         "water_fee": str(cycle.water_fee),
     }

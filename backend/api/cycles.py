@@ -75,6 +75,8 @@ def _build_cycle_summary(
         + cycle.internet_amount
         + cycle.iptu_amount
         + cycle.rent_amount
+        + cycle.water_bill_amount
+        + cycle.bank_fee_amount
         + extra_expenses_total
     )
 
@@ -90,6 +92,8 @@ def _build_cycle_summary(
             internet_amount=cycle.internet_amount,
             iptu_amount=cycle.iptu_amount,
             rent_amount=cycle.rent_amount,
+            water_bill_amount=cycle.water_bill_amount,
+            bank_fee_amount=cycle.bank_fee_amount,
             active_residents=active_count,
             billing_month=cycle.billing_month,
             apartment_fund_fee=cycle.apartment_fund_fee,
@@ -128,6 +132,8 @@ def _build_cycle_summary(
         internet_amount=cycle.internet_amount,
         iptu_amount=cycle.iptu_amount,
         rent_amount=cycle.rent_amount,
+        water_bill_amount=cycle.water_bill_amount,
+        bank_fee_amount=cycle.bank_fee_amount,
         extra_expenses_total=quantize_money(extra_expenses_total),
         extra_expenses=[ExtraExpenseResponse.model_validate(e) for e in extras],
         base_total=base_total,
@@ -239,6 +245,8 @@ def update_base(
         internet_amount=payload.internet_amount,
         iptu_amount=payload.iptu_amount,
         rent_amount=payload.rent_amount,
+        water_bill_amount=payload.water_bill_amount,
+        bank_fee_amount=payload.bank_fee_amount,
         apartment_fund_fee=payload.apartment_fund_fee,
         water_fee=payload.water_fee,
         actor=admin,

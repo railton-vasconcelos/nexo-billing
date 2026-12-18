@@ -51,6 +51,9 @@ class BillingCycle(TimestampMixin, Base):
     internet_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     iptu_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     rent_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    # Conta de água e taxa do boleto, quando vêm na cobrança (APJ): entram na soma antes da divisão.
+    water_bill_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"), nullable=False)
+    bank_fee_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"), nullable=False)
     apartment_fund_fee: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     water_fee: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
 
