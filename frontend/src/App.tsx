@@ -82,7 +82,7 @@ export function App() {
 
   if (!authChecked) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0B0F14] text-sm text-[#94A3B8]">
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted">
         Carregando painel Nexo...
       </div>
     );
@@ -137,8 +137,8 @@ export function App() {
           role="status"
           className={`fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 rounded-2xl sm:left-auto sm:max-w-sm border px-4 py-3 text-xs font-medium shadow-xl shadow-black/40 md:bottom-5 ${
             toast.tone === 'ok'
-              ? 'border-emerald-500/35 bg-[#121E1C] text-emerald-100'
-              : 'border-rose-500/40 bg-[#251319] text-rose-100'
+              ? 'border-ok/35 bg-surface text-ok'
+              : 'border-bad/40 bg-surface text-bad'
           }`}
         >
           {toast.msg}
