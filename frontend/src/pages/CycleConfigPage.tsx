@@ -23,6 +23,8 @@ export function CycleConfigPage({
   const [condo, setCondo] = useState('600.00');
   const [internet, setInternet] = useState('100.00');
   const [iptu, setIptu] = useState('107.81');
+  const [waterBill, setWaterBill] = useState('0.00');
+  const [bankFee, setBankFee] = useState('0.00');
   const [rent, setRent] = useState('1400.00');
   const [fund, setFund] = useState('10.00');
   const [water, setWater] = useState('7.00');
@@ -45,6 +47,8 @@ export function CycleConfigPage({
     setCondo(cycle.condo_amount);
     setInternet(cycle.internet_amount);
     setIptu(cycle.iptu_amount);
+    setWaterBill(cycle.water_bill_amount);
+    setBankFee(cycle.bank_fee_amount);
     setRent(cycle.rent_amount);
     setFund(cycle.apartment_fund_fee);
     setWater(cycle.water_fee);
@@ -61,6 +65,8 @@ export function CycleConfigPage({
     (Number(condo) || 0) +
     (Number(internet) || 0) +
     (Number(iptu) || 0) +
+    (Number(waterBill) || 0) +
+    (Number(bankFee) || 0) +
     (Number(rent) || 0) +
     extrasSum;
   const activeCount = Math.max(1, cycle.active_residents_count);
@@ -76,6 +82,8 @@ export function CycleConfigPage({
         condo_amount: Number(condo),
         internet_amount: Number(internet),
         iptu_amount: Number(iptu),
+        water_bill_amount: Number(waterBill),
+        bank_fee_amount: Number(bankFee),
         rent_amount: Number(rent),
         apartment_fund_fee: Number(fund),
         water_fee: Number(water),
@@ -251,7 +259,7 @@ export function CycleConfigPage({
             <h2 className="text-base font-semibold text-white">Ciclo até o dia {currentUnit.dueDay}</h2>
             <p className="mt-1 text-xs text-[#94A3B8]">
               Soma das contas base dividida por {cycle.active_residents_count || 1} morador(es)
-              {currentUnit.splitOnly ? '. Lance taxa de água e do banco em "Compras extras".' : ', mais fundo e água adicionados após a divisão.'}
+              {currentUnit.splitOnly ? '.' : ', mais fundo e água adicionados após a divisão.'}
             </p>
           </div>
 
@@ -260,6 +268,12 @@ export function CycleConfigPage({
             {!currentUnit.splitOnly && <MoneyInput label="Condomínio (R$)" value={condo} onChange={setCondo} />}
             <MoneyInput label="Internet (R$)" value={internet} onChange={setInternet} />
             <MoneyInput label="IPTU (R$)" value={iptu} onChange={setIptu} />
+            {currentUnit.splitOnly && (
+              <>
+                <MoneyInput label="Taxa de água (R$)" value={waterBill} onChange={setWaterBill} />
+                <MoneyInput label="Taxa bancária (R$)" value={bankFee} onChange={setBankFee} />
+              </>
+            )}
             {!currentUnit.splitOnly && (
               <>
                 <MoneyInput label="Fundo do AP" value={fund} onChange={setFund} />

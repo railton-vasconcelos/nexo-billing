@@ -57,6 +57,8 @@ class CycleBaseUpdate(BaseModel):
     internet_amount: Decimal = Field(ge=0)
     iptu_amount: Decimal = Field(ge=0)
     rent_amount: Decimal = Field(ge=0)
+    water_bill_amount: Decimal = Field(default=Decimal("0.00"), ge=0)
+    bank_fee_amount: Decimal = Field(default=Decimal("0.00"), ge=0)
     apartment_fund_fee: Decimal = Field(default=Decimal("10.00"), ge=0)
     water_fee: Decimal = Field(default=Decimal("7.00"), ge=0)
 
@@ -113,6 +115,8 @@ class CycleSummaryResponse(BaseModel):
     internet_amount: Decimal
     iptu_amount: Decimal
     rent_amount: Decimal
+    water_bill_amount: Decimal
+    bank_fee_amount: Decimal
     extra_expenses_total: Decimal
     extra_expenses: list[ExtraExpenseResponse]
     base_total: Decimal
