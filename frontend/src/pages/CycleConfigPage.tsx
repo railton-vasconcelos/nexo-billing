@@ -1,5 +1,5 @@
 import { EnergyChart } from '../components/EnergyChart';
-import { FileUp, Mail, Plus, RefreshCw, Save, ShoppingBag, Trash2, Zap } from 'lucide-react';
+import { FileUp, Mail, Plus, ReceiptText, RefreshCw, Save, ShoppingBag, Trash2, Zap } from 'lucide-react';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { api, ApiError, formatBRL, formatDateTimeBR, formatMonthLabel } from '../api/client';
 import { ErrorBanner, LoadingSkeleton } from '../components/FeedbackStates';
@@ -34,6 +34,8 @@ export function CycleConfigPage({
   const [syncingEnel, setSyncingEnel] = useState(false);
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [sendPdfToGroup, setSendPdfToGroup] = useState(true);
+  const [uploadingBoleto, setUploadingBoleto] = useState(false);
+  const [notifyBoleto, setNotifyBoleto] = useState(true);
   const [extraDesc, setExtraDesc] = useState('');
   const [extraAmount, setExtraAmount] = useState('');
   const [savingExtra, setSavingExtra] = useState(false);
@@ -139,6 +141,22 @@ export function CycleConfigPage({
     }
   }
 
+  async function handleBoletoUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingBoleto(true);
+    try {
+      const res = await api.uploadRentBoleto(file, notifyBoleto);
+      await onReload();
+      onToast(res.reason);
+    } catch (err) {
+      onToast(err instanceof ApiError ? err.message : 'Falha ao ler o boleto.', 'err');
+    } finally {
+      setUploadingBoleto(false);
+    }
+  }
+
   async function handleAddExtra(e: FormEvent) {
     e.preventDefault();
     if (!cycle) return;
@@ -185,6 +203,43 @@ export function CycleConfigPage({
           PDF ou manual).
         </p>
       </div>
+
+      {currentUnit.splitOnly && (
+        <section className="rounded-2xl border border-[#1F2937] bg-[#121821] p-4 space-y-3 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+                <ReceiptText className="h-4 w-4 text-sky-400" />
+                Boleto da imobiliária
+              </h2>
+              <p className="mt-1 text-xs text-[#94A3B8]">
+                Lê aluguel, IPTU e taxas do PDF e lança na competência do boleto. Também dá pra
+                encaminhar o PDF no privado do WhatsApp do sistema.
+              </p>
+            </div>
+            <label className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors cursor-pointer sm:min-h-0 sm:w-auto sm:text-xs">
+              <FileUp className="h-3.5 w-3.5" />
+              {uploadingBoleto ? 'Lendo boleto...' : 'Enviar PDF do boleto'}
+              <input
+                type="file"
+                accept="application/pdf,.pdf"
+                disabled={uploadingBoleto}
+                onChange={handleBoletoUpload}
+                className="hidden"
+              />
+            </label>
+          </div>
+          <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#94A3B8] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notifyBoleto}
+              onChange={(e) => setNotifyBoleto(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#334155] accent-emerald-500"
+            />
+            Mandar o PDF e a divisão no grupo, e o Pix (ou código de barras) no privado de quem paga
+          </label>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Base Values Form */}

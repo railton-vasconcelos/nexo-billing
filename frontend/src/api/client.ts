@@ -123,6 +123,22 @@ export const api = {
     }
     return (await res.json()) as EnelSyncLog;
   },
+  uploadRentBoleto: async (file: File, notify: boolean) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('notify', String(notify));
+    const res = await fetch('/api/cycles/rent-boleto', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'X-Unit': currentUnit.id },
+      body: form,
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new ApiError(typeof body?.detail === 'string' ? body.detail : `Erro ao enviar boleto (${res.status})`, res.status);
+    }
+    return body as { status: string; reason: string; billing_month: string; total: string };
+  },
   triggerGroupSummary: (month: string) =>
     request<{ status: string; reason?: string; error?: string }>(
       `/api/cycles/${month}/send-summary?force=true`,

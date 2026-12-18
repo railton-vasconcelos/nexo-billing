@@ -41,6 +41,7 @@ from backend.services.notification_service import (
     send_daily_private_reminders,
     send_monthly_group_summary,
 )
+from backend.services.rent_boleto_service import import_rent_boleto
 
 router = APIRouter(prefix="/api/cycles", tags=["cycles"])
 
@@ -358,6 +359,32 @@ async def upload_enel_pdf(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return EnelSyncLogResponse.model_validate(log_entry)
+
+
+@router.post("/rent-boleto")
+async def upload_rent_boleto(
+    db: DbSession,
+    settings: AppSettings,
+    admin: AdminUser,
+    file: Annotated[UploadFile, File(...)],
+    notify: Annotated[bool, Form()] = True,
+):
+    if not settings.rent_boleto_enabled:
+        raise HTTPException(status_code=400, detail="Esta unidade não usa boleto da imobiliária.")
+    pdf_bytes = await file.read()
+    if not pdf_bytes:
+        raise HTTPException(status_code=400, detail="Arquivo PDF vazio.")
+    outcome = import_rent_boleto(
+        db,
+        settings=settings,
+        pdf_bytes=pdf_bytes,
+        filename=file.filename or "boleto_aluguel.pdf",
+        notify=notify,
+        actor=admin,
+    )
+    if outcome["status"] != "success":
+        raise HTTPException(status_code=400, detail=str(outcome["reason"]))
+    return outcome
 
 
 @router.post("/{billing_month}/send-summary")
