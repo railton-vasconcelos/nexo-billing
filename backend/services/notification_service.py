@@ -17,11 +17,18 @@ from backend.domain.schedule_rules import (
     should_send_group_summary,
     should_send_private_reminder,
 )
-from backend.integrations.evolution_client import EvolutionClient
+from backend.integrations.evolution_client import EvolutionClient, resolve_group_target
 from backend.services.cycle_service import get_or_create_cycle, today_in_tz
 from config.settings import Settings
 
 logger = logging.getLogger(__name__)
+
+
+def _group_missing_reason(settings: Settings) -> str:
+    name = settings.evolution_group_name.strip()
+    if name:
+        return f"Grupo \"{name}\" não encontrado no WhatsApp."
+    return "EVOLUTION_GROUP_JID não configurado no .env."
 
 
 def _fmt_brl(value: Decimal) -> str:
@@ -175,12 +182,12 @@ def send_monthly_group_summary(
     if not force and _already_sent(db, dedup_key):
         return {"status": "skipped", "reason": "Resumo do grupo já enviado hoje."}
 
-    target = settings.evolution_group_jid.strip()
+    client = evolution or EvolutionClient(settings)
+    target = resolve_group_target(settings, client)
     if not target:
-        return {"status": "failed", "reason": "EVOLUTION_GROUP_JID não configurado no .env."}
+        return {"status": "failed", "reason": _group_missing_reason(settings)}
 
     text = build_group_summary_text(cycle, len(active_count), settings)
-    client = evolution or EvolutionClient(settings)
     result = client.send_text(target, text)
 
     log = NotificationLog(

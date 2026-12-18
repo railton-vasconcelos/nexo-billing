@@ -13,7 +13,7 @@ from backend.db.models import BillingCycle, ExtraExpense, NotificationLog, Resid
 from backend.domain.billing import quantize_money
 from backend.domain.phone import br_phone_variants, normalize_br_phone
 from backend.integrations.enel_email import unlock_and_extract_enel_pdf
-from backend.integrations.evolution_client import EvolutionClient
+from backend.integrations.evolution_client import EvolutionClient, resolve_group_target
 from backend.integrations.rent_boleto import RentBoleto, parse_rent_boleto
 from backend.services.audit_service import record_audit
 from backend.services.cycle_service import get_or_create_cycle, sync_cycle_charges, today_in_tz
@@ -100,9 +100,9 @@ def _log(db, settings, cycle, kind, target, text, result, dedup_key) -> None:
 
 
 def _send_to_group(db, settings, cycle, boleto, pdf_bytes, filename, client) -> str:
-    target = settings.evolution_group_jid.strip()
+    target = resolve_group_target(settings, client)
     if not target:
-        return "grupo não configurado"
+        return "grupo não configurado ou não encontrado"
     active = len(db.scalars(select(Resident.id).where(Resident.active.is_(True))).all())
     if not active:
         return "nenhum morador ativo"
