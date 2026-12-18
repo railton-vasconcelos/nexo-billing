@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from './api/client';
+import { AccountSettings } from './components/AccountSettings';
 import { Layout, type NavTab } from './components/Layout';
 import { CycleConfigPage } from './pages/CycleConfigPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -8,6 +9,7 @@ import { LogsPage } from './pages/LogsPage';
 import { ReceiptsPage } from './pages/ReceiptsPage';
 import { ResidentsPage } from './pages/ResidentsPage';
 import type { AuthUser, CycleSummary } from './types';
+import { currentUnit, switchUnit } from './units';
 
 function defaultBillingMonth(): string {
   const now = new Date();
@@ -39,7 +41,7 @@ export function App() {
   useEffect(() => {
     api
       .me()
-      .then((u) => setUser(u))
+      .then((u) => (u.locked && u.unit !== currentUnit.id ? switchUnit(u.unit) : setUser(u)))
       .catch(() => setUser(null))
       .finally(() => setAuthChecked(true));
   }, []);
@@ -89,7 +91,10 @@ export function App() {
   }
 
   if (!user) {
-    return <LoginPage onSuccess={(u) => setUser(u)} />;
+    // Cada login abre direto no seu apartamento.
+    return (
+      <LoginPage onSuccess={(u) => (u.unit !== currentUnit.id ? switchUnit(u.unit) : setUser(u))} />
+    );
   }
 
   return (
@@ -101,6 +106,7 @@ export function App() {
         onChangeMonth={setSelectedMonth}
         attentionCount={cycle?.stats.attention_count ?? 0}
         username={user.username}
+        canSwitchUnit={!user.locked}
         onLogout={handleLogout}
       >
         {activeTab === 'dashboard' && (
@@ -115,13 +121,16 @@ export function App() {
           />
         )}
         {activeTab === 'config' && (
-          <CycleConfigPage
-            cycle={cycle}
-            loading={cycleLoading}
-            error={cycleError}
-            onReload={loadCycle}
-            onToast={showToast}
-          />
+          <div className="space-y-4">
+            <CycleConfigPage
+              cycle={cycle}
+              loading={cycleLoading}
+              error={cycleError}
+              onReload={loadCycle}
+              onToast={showToast}
+            />
+            <AccountSettings user={user} onUpdated={setUser} onToast={showToast} />
+          </div>
         )}
         {activeTab === 'residents' && (
           <ResidentsPage onChanged={loadCycle} onToast={showToast} />

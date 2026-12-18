@@ -13,6 +13,7 @@ dependencies = [
     "pypdf>=5.1.0",
     "apscheduler>=3.10.4",
     "pyjwt>=2.9.0",
+    "argon2-cffi>=23.1.0",
     "python-multipart>=0.0.17",
     "pillow>=11.0.0",
     "rapidocr-onnxruntime>=1.4.0",

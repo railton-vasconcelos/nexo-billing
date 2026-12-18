@@ -15,7 +15,7 @@ def test_apj_is_isolated_from_ap132(test_settings, monkeypatch):
     assert apj.database_url.endswith("apj.db")
     assert apj.pix_display_key == apj.pix_expected_keys == apj.evolution_group_jid == ""
     assert not apj.enel_enabled  # sem UC própria não pode buscar no Gmail
-    assert apj.admin_password == test_settings.admin_password
+    assert apj.admin_username == apj.admin_password == ""  # login do AP132 não entra no APJ
     assert apj.default_internet_amount == Decimal("79.99")
 
     monkeypatch.setenv("APJ_ENEL_UC", "1111111")

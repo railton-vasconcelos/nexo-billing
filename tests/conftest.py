@@ -11,12 +11,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from backend.api.deps import get_app_settings
+from backend.api import auth as auth_api
+from backend.api.deps import get_app_settings, get_auth_db, get_login_units
 from backend.db.base import Base
 from backend.db.session import get_db
 from backend.integrations.evolution_client import EvolutionSendResult
 from backend.main import create_app
 from config.settings import Settings
+from config.units import UNIT_IDS, build_unit_settings
 
 
 @dataclass
@@ -135,6 +137,11 @@ def api_client(db_session: Session, test_settings: Settings) -> TestClient:
 
     app.dependency_overrides[get_db] = _override_db
     app.dependency_overrides[get_app_settings] = _override_settings
+    app.dependency_overrides[get_auth_db] = _override_db
+    auth_api._FAILED._hits.clear()
+    app.dependency_overrides[get_login_units] = lambda: [
+        (unit, build_unit_settings(unit, test_settings)) for unit in UNIT_IDS
+    ]
 
     with TestClient(app) as client:
         yield client

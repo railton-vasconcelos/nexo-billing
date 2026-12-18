@@ -1,62 +1,54 @@
-"""Admin authentication endpoints with lightweight login rate limiting."""
+"""Panel authentication: login per unit, own-login change and brute-force limits."""
 
 from __future__ import annotations
-
-import hmac
-import time
-from collections import defaultdict
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
 from backend.api.deps import (
     SESSION_COOKIE_NAME,
-    AdminUser,
-    AppSettings,
+    AuthDb,
+    LoginUnits,
+    SessionClaims,
     create_access_token,
-    verify_admin_password,
 )
-from backend.schemas import AuthUserResponse, LoginRequest
+from backend.api.ratelimit import SlidingWindow, client_ip
+from backend.schemas import AuthUserResponse, ChangeCredentialsRequest, LoginRequest
+from backend.services.credential_service import CredentialError, Login, authenticate, set_login
+from config.settings import Settings
+from config.units import DEFAULT_UNIT
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-_FAILED_LOGINS: dict[str, list[float]] = defaultdict(list)
-MAX_FAILED_ATTEMPTS = 5
 WINDOW_SECONDS = 900
+# Por IP segura um atacante; por usuário segura quem troca de IP (botnet, proxy).
+MAX_FAILED_ATTEMPTS = 5
+MAX_FAILED_PER_USER = 10
+_FAILED = SlidingWindow(WINDOW_SECONDS)
 
 
-def _check_rate_limit(client_ip: str) -> None:
-    now = time.monotonic()
-    recent = [ts for ts in _FAILED_LOGINS[client_ip] if now - ts < WINDOW_SECONDS]
-    _FAILED_LOGINS[client_ip] = recent
-    if len(recent) >= MAX_FAILED_ATTEMPTS:
+def _limit_keys(ip: str, username: str) -> list[tuple[str, int]]:
+    return [(f"ip:{ip}", MAX_FAILED_ATTEMPTS), (f"user:{username.strip().casefold()}", MAX_FAILED_PER_USER)]
+
+
+def _check_rate_limit(keys: list[tuple[str, int]]) -> None:
+    waits = [w for key, limit in keys if (w := _FAILED.retry_after(key, limit)) is not None]
+    if waits:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Muitas tentativas de login. Aguarde alguns minutos.",
+            headers={"Retry-After": str(int(max(waits)) + 1)},
         )
 
 
-def _record_failure(client_ip: str) -> None:
-    _FAILED_LOGINS[client_ip].append(time.monotonic())
+def _record_failure(keys: list[tuple[str, int]]) -> None:
+    for key, _ in keys:
+        _FAILED.add(key)
 
 
-@router.post("/login", response_model=AuthUserResponse)
-def login(payload: LoginRequest, request: Request, response: Response, settings: AppSettings):
-    # Atrás do gateway o peer é sempre o mesmo; o IP de verdade vem no X-Real-IP do nginx.
-    client_ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "unknown")
-    _check_rate_limit(client_ip)
-
-    valid_user = hmac.compare_digest(payload.username.strip(), settings.admin_username.strip())
-    valid_pass = verify_admin_password(payload.password, settings.admin_password)
-
-    if not (valid_user and valid_pass):
-        _record_failure(client_ip)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Usuário ou senha inválidos.",
-        )
-
-    _FAILED_LOGINS.pop(client_ip, None)
-    token = create_access_token(settings.admin_username, settings)
+def _start_session(response: Response, login: Login, settings: Settings) -> AuthUserResponse:
+    # O dono (login do AP132) vê todas as unidades; os demais ficam presos à sua.
+    locked = None if login.unit == DEFAULT_UNIT else login.unit
+    token = create_access_token(login.username, settings, unit=locked, version=login.version)
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,
@@ -66,7 +58,68 @@ def login(payload: LoginRequest, request: Request, response: Response, settings:
         max_age=settings.jwt_expire_minutes * 60,
         path="/",
     )
-    return AuthUserResponse(username=settings.admin_username, authenticated=True, token=token)
+    return AuthUserResponse(username=login.username, unit=login.unit, locked=bool(locked), token=token)
+
+
+@router.post("/login", response_model=AuthUserResponse)
+def login(
+    payload: LoginRequest,
+    request: Request,
+    response: Response,
+    units: LoginUnits,
+    auth_db: AuthDb,
+):
+    keys = _limit_keys(client_ip(request), payload.username)
+    _check_rate_limit(keys)
+
+    match = authenticate(auth_db, units, payload.username.strip(), payload.password)
+    if not match:
+        _record_failure(keys)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuário ou senha inválidos.",
+        )
+
+    for key, _ in keys:
+        _FAILED.clear(key)
+    return _start_session(response, match, dict(units)[match.unit])
+
+
+@router.post("/credentials", response_model=AuthUserResponse)
+def change_credentials(
+    payload: ChangeCredentialsRequest,
+    request: Request,
+    response: Response,
+    claims: SessionClaims,
+    units: LoginUnits,
+    auth_db: AuthDb,
+):
+    """Each person changes only their own login: the unit comes from the session, not the request."""
+    unit = claims.get("unit") or DEFAULT_UNIT
+    username = str(claims["sub"])
+    keys = _limit_keys(client_ip(request), username)
+    _check_rate_limit(keys)
+
+    current = authenticate(auth_db, [(unit, dict(units)[unit])], username, payload.current_password)
+    if current is None:
+        _record_failure(keys)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Senha atual incorreta.")
+
+    new_password = payload.new_password or payload.current_password
+    try:
+        updated = set_login(
+            auth_db,
+            units,
+            unit,
+            payload.username,
+            new_password,
+            actor=username,
+            password_changed=bool(payload.new_password),
+        )
+    except CredentialError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    # Esta sessão continua; as outras (com a versão antiga) caem.
+    return _start_session(response, updated, dict(units)[unit])
 
 
 @router.post("/logout")
@@ -76,5 +129,8 @@ def logout(response: Response):
 
 
 @router.get("/me", response_model=AuthUserResponse)
-def me(admin: AdminUser):
-    return AuthUserResponse(username=admin, authenticated=True)
+def me(claims: SessionClaims):
+    locked = claims.get("unit")
+    return AuthUserResponse(
+        username=claims["sub"], unit=locked or DEFAULT_UNIT, locked=bool(locked)
+    )

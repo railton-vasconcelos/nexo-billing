@@ -2,6 +2,8 @@ export interface AuthUser {
   username: string;
   authenticated: boolean;
   token?: string | null;
+  unit: string;
+  locked: boolean;
 }
 
 export interface Resident {
