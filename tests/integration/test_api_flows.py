@@ -173,3 +173,29 @@ def test_extra_expenses_crud_recalculates_unpaid_charges(auth_client: TestClient
     assert removed.json()["extra_expenses_total"] == "0.00"
     assert float(removed.json()["day5_total_per_resident"]) == base_before
 
+
+
+def test_login_routes_each_user_to_their_unit(api_client, test_settings, monkeypatch):
+    monkeypatch.setenv("APJ_ADMIN_USERNAME", "Carol")
+    monkeypatch.setenv("APJ_ADMIN_PASSWORD", "senha-da-carol")
+
+    owner = api_client.post(
+        "/api/auth/login",
+        json={"username": "admin", "password": test_settings.admin_password},
+        headers={"X-Unit": "apj"},
+    ).json()
+    assert (owner["unit"], owner["locked"]) == ("ap132", False)
+
+    res = api_client.post(
+        "/api/auth/login",
+        json={"username": "carol", "password": "senha-da-carol"},
+        headers={"X-Unit": "ap132"},
+    )
+    assert res.status_code == 200
+    carol = res.json()
+    assert (carol["username"], carol["unit"], carol["locked"]) == ("Carol", "apj", True)
+
+    assert api_client.get("/api/auth/me").json()["unit"] == "apj"
+    # Presa ao APJ: não enxerga nada do AP132.
+    assert api_client.get("/api/residents", headers={"X-Unit": "ap132"}).status_code == 403
+    assert api_client.get("/api/residents", headers={"X-Unit": "apj"}).status_code == 200

@@ -8,10 +8,11 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.api import auth, charges, cycles, logs, receipts, residents, webhooks
+from backend.api.ratelimit import SlidingWindow, client_ip
 from backend.db.session import init_db
 from config.settings import get_settings
 
@@ -39,6 +40,26 @@ def create_app() -> FastAPI:
         redoc_url=None,
         openapi_url=None,
     )
+
+    # Login e troca de senha têm limite próprio, bem mais baixo que o resto da API.
+    # Webhooks (Evolution, na mesma máquina) e o health check ficam de fora.
+    strict_paths = {"/api/auth/login", "/api/auth/credentials"}
+    requests_per_ip = SlidingWindow(60)
+
+    @app.middleware("http")
+    async def rate_limit(request, call_next):
+        path = request.url.path
+        if path.startswith("/api/") and not path.startswith("/api/webhooks") and path != "/api/health":
+            strict = path in strict_paths
+            limit = settings.auth_rate_limit_per_minute if strict else settings.api_rate_limit_per_minute
+            wait = requests_per_ip.hit(f"{'auth' if strict else 'api'}:{client_ip(request)}", limit)
+            if wait is not None:
+                return JSONResponse(
+                    {"detail": "Muitas requisições. Tente de novo em instantes."},
+                    status_code=429,
+                    headers={"Retry-After": str(int(wait) + 1)},
+                )
+        return await call_next(request)
 
     @app.middleware("http")
     async def security_headers(request, call_next):

@@ -4,7 +4,7 @@ import { api, ApiError } from '../api/client';
 import type { AuthUser } from '../types';
 
 export function LoginPage({ onSuccess }: { onSuccess: (user: AuthUser) => void }) {
-  const [username, setUsername] = useState('san');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);

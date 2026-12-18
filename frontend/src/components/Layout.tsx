@@ -89,6 +89,7 @@ export function Layout({
   onChangeMonth,
   attentionCount,
   username,
+  canSwitchUnit,
   onLogout,
   children,
 }: {
@@ -98,6 +99,7 @@ export function Layout({
   onChangeMonth: (month: string) => void;
   attentionCount: number;
   username: string;
+  canSwitchUnit: boolean;
   onLogout: () => void;
   children: ReactNode;
 }) {
@@ -110,7 +112,7 @@ export function Layout({
             Nexo
             {currentUnit.id === 'apj' && <Heart className="h-4 w-4 fill-accent text-accent" aria-hidden="true" />}
           </span>
-          <UnitSelect compact />
+          {canSwitchUnit && <UnitSelect compact />}
         </div>
         <nav aria-label="Navegação principal" className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto">
           {NAV_ITEMS.map((item) => {
@@ -151,7 +153,7 @@ export function Layout({
 
       {/* Mobile: cabeçalho compacto */}
       <header className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-canvas/90 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-md md:hidden">
-        <UnitSelect />
+        {canSwitchUnit && <UnitSelect />}
         <MonthSwitcher month={selectedMonth} onChange={onChangeMonth} />
         <button
           type="button"
