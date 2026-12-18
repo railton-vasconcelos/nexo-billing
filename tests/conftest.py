@@ -1,4 +1,4 @@
-"""Pytest fixtures for AP132 unit and integration tests."""
+"""Pytest fixtures for Nexo unit and integration tests."""
 
 from __future__ import annotations
 

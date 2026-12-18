@@ -31,7 +31,7 @@ export function LoginPage({ onSuccess }: { onSuccess: (user: AuthUser) => void }
             <ReceiptText className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-lg font-bold tracking-tight text-white">AP132</h1>
+            <h1 className="text-lg font-bold tracking-tight text-white">Nexo</h1>
             <p className="text-xs text-[#94A3B8]">Painel administrativo do rateio</p>
           </div>
         </div>

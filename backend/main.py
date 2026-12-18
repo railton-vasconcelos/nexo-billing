@@ -1,4 +1,4 @@
-"""Main FastAPI application for AP132."""
+"""Main FastAPI application for Nexo."""
 
 from __future__ import annotations
 

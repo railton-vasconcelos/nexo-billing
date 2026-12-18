@@ -27,7 +27,10 @@ class Settings(BaseSettings):
     )
 
     # Aplicação
-    app_name: str = "AP132 Gestão de Rateio"
+    app_name: str = "Nexo Gestão de Rateio"
+    unit_name: str = "AP132"
+    base_due_day: int = Field(default=5, ge=1, le=28)
+    collection_enabled: bool = True
     app_env: str = "development"
     app_timezone: str = "America/Fortaleza"
     api_host: str = "0.0.0.0"
@@ -65,6 +68,9 @@ class Settings(BaseSettings):
     pix_allow_overpay: bool = True
     pix_display_key: str = ""
     pix_display_recipient: str = ""
+    # Segunda chave: quando preenchida, internet e energia são pagas nela.
+    pix_utilities_key: str = ""
+    pix_utilities_recipient: str = ""
     pix_send_confirmation_message: bool = True
 
     # Evolution API (WhatsApp)

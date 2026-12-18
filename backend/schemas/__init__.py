@@ -1,4 +1,4 @@
-"""Pydantic v2 API schemas for AP132."""
+"""Pydantic v2 API schemas for Nexo."""
 
 from __future__ import annotations
 
