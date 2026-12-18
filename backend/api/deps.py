@@ -12,10 +12,10 @@ from fastapi import Cookie, Depends, Header, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from backend.db.session import get_db
-from config.settings import Settings, get_settings
+from backend.db.session import get_db, resolve_unit_settings
+from config.settings import Settings
 
-SESSION_COOKIE_NAME = "ap132_session"
+SESSION_COOKIE_NAME = "nexo_session"
 _bearer = HTTPBearer(auto_error=False)
 
 
@@ -62,8 +62,10 @@ def decode_access_token(token: str, settings: Settings) -> str | None:
         return None
 
 
-def get_app_settings() -> Settings:
-    return get_settings()
+def get_app_settings(
+    x_unit: Annotated[str | None, Header(alias="X-Unit")] = None,
+) -> Settings:
+    return resolve_unit_settings(x_unit)
 
 
 def require_admin(

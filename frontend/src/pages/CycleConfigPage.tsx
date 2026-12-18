@@ -5,6 +5,7 @@ import { api, ApiError, formatBRL, formatDateTimeBR, formatMonthLabel } from '..
 import { ErrorBanner, LoadingSkeleton } from '../components/FeedbackStates';
 import { StatusBadge } from '../components/StatusBadge';
 import type { CycleSummary } from '../types';
+import { currentUnit } from '../units';
 
 export function CycleConfigPage({
   cycle,
@@ -176,11 +177,11 @@ export function CycleConfigPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white">
+        <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
           Contas & Enel — {formatMonthLabel(cycle.billing_month)}
         </h1>
         <p className="mt-1 text-sm text-[#94A3B8]">
-          Ajuste as despesas fixas do dia 5 ou importe a fatura de energia da Enel Ceará (via e-mail,
+          Ajuste as despesas fixas do dia {currentUnit.dueDay} ou importe a fatura de energia da Enel Ceará (via e-mail,
           PDF ou manual).
         </p>
       </div>
@@ -189,23 +190,27 @@ export function CycleConfigPage({
         {/* Base Values Form */}
         <form
           onSubmit={handleSaveBase}
-          className="rounded-2xl border border-[#1F2937] bg-[#121821] p-5 space-y-5"
+          className="rounded-2xl border border-[#1F2937] bg-[#121821] p-4 space-y-5 sm:p-5"
         >
           <div>
-            <h2 className="text-base font-semibold text-white">Ciclo até o dia 5</h2>
+            <h2 className="text-base font-semibold text-white">Ciclo até o dia {currentUnit.dueDay}</h2>
             <p className="mt-1 text-xs text-[#94A3B8]">
-              Soma das contas base dividida por {cycle.active_residents_count || 1} morador(es), mais
-              fundo e água adicionados após a divisão.
+              Soma das contas base dividida por {cycle.active_residents_count || 1} morador(es)
+              {currentUnit.splitOnly ? '. Lance taxa de água e do banco em "Compras extras".' : ', mais fundo e água adicionados após a divisão.'}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3">
             <MoneyInput label="Aluguel (R$)" value={rent} onChange={setRent} />
-            <MoneyInput label="Condomínio (R$)" value={condo} onChange={setCondo} />
+            {!currentUnit.splitOnly && <MoneyInput label="Condomínio (R$)" value={condo} onChange={setCondo} />}
             <MoneyInput label="Internet (R$)" value={internet} onChange={setInternet} />
             <MoneyInput label="IPTU (R$)" value={iptu} onChange={setIptu} />
-            <MoneyInput label="Fundo do AP (pós-divisão)" value={fund} onChange={setFund} />
-            <MoneyInput label="Água (pós-divisão)" value={water} onChange={setWater} />
+            {!currentUnit.splitOnly && (
+              <>
+                <MoneyInput label="Fundo do AP" value={fund} onChange={setFund} />
+                <MoneyInput label="Água" value={water} onChange={setWater} />
+              </>
+            )}
           </div>
 
           <div className="rounded-xl border border-[#222E3E] bg-[#0F141C] p-4 text-xs text-[#94A3B8] space-y-1.5 tabular-nums">
@@ -222,7 +227,7 @@ export function CycleConfigPage({
               <span className="font-medium text-[#E2E8F0]">{formatBRL(previewBaseShare)}</span>
             </div>
             <div className="flex justify-between border-t border-[#1F2937] pt-2 text-sm font-bold text-white">
-              <span>Final dia 5 por morador</span>
+              <span>Final dia {currentUnit.dueDay} por morador</span>
               <span className="text-emerald-400">{formatBRL(previewFinal)}</span>
             </div>
           </div>
@@ -230,7 +235,7 @@ export function CycleConfigPage({
           <button
             type="submit"
             disabled={savingBase}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60 transition-colors cursor-pointer"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60 transition-colors cursor-pointer"
           >
             <Save className="h-4 w-4" />
             {savingBase ? 'Salvando...' : 'Salvar e recalcular parcelas pendentes'}
@@ -238,7 +243,7 @@ export function CycleConfigPage({
         </form>
 
         {/* Enel Digital Invoice Panel */}
-        <div className="rounded-2xl border border-[#1F2937] bg-[#121821] p-5 space-y-5">
+        <div className="rounded-2xl border border-[#1F2937] bg-[#121821] p-4 space-y-5 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-base font-semibold text-white">
@@ -246,7 +251,7 @@ export function CycleConfigPage({
                 Energia Enel Ceará
               </h2>
               <p className="mt-1 text-xs text-[#94A3B8]">
-                Leitura automática do Gmail (UC 4983457), upload de PDF com desbloqueio automático ou
+                Leitura automática do Gmail{currentUnit.enelUc && ` (UC ${currentUnit.enelUc})`}, upload de PDF com desbloqueio automático ou
                 lançamento manual.
               </p>
             </div>
@@ -254,7 +259,7 @@ export function CycleConfigPage({
               type="button"
               disabled={syncingEnel}
               onClick={handleRunEnelSync}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#263244] bg-[#171F2B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50 transition-colors cursor-pointer"
+              className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#263244] bg-[#171F2B] px-3.5 py-2 text-sm sm:min-h-0 sm:w-auto sm:text-xs font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50 transition-colors cursor-pointer"
             >
               {syncingEnel ? (
                 <RefreshCw className="h-3.5 w-3.5 animate-spin text-emerald-400" />
@@ -269,7 +274,7 @@ export function CycleConfigPage({
           <div className="rounded-xl border border-dashed border-[#2C3E55] bg-[#151E2A] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-semibold text-white">Importar PDF da fatura Enel</div>
-              <label className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 transition-colors cursor-pointer">
+              <label className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors cursor-pointer sm:min-h-0 sm:w-auto sm:text-xs">
                 <FileUp className="h-3.5 w-3.5" />
                 {uploadingPdf ? 'Lendo PDF...' : 'Selecionar PDF'}
                 <input
@@ -281,12 +286,12 @@ export function CycleConfigPage({
                 />
               </label>
             </div>
-            <label className="flex items-center gap-2 text-xs text-[#94A3B8] cursor-pointer">
+            <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#94A3B8] cursor-pointer">
               <input
                 type="checkbox"
                 checked={sendPdfToGroup}
                 onChange={(e) => setSendPdfToGroup(e.target.checked)}
-                className="rounded border-[#334155] accent-emerald-500"
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#334155] accent-emerald-500"
               />
               Desbloquear com CPF (5 dígitos) e enviar PDF no grupo WhatsApp
             </label>
@@ -336,7 +341,7 @@ export function CycleConfigPage({
             <button
               type="submit"
               disabled={savingEnergy}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#2A394E] bg-[#192331] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#223044] disabled:opacity-60 transition-colors cursor-pointer"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#2A394E] bg-[#192331] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#223044] disabled:opacity-60 transition-colors cursor-pointer"
             >
               <Save className="h-4 w-4" />
               {savingEnergy ? 'Salvando...' : 'Salvar valor manual de energia'}
@@ -355,7 +360,7 @@ export function CycleConfigPage({
             </h2>
             <p className="mt-1 text-xs text-[#94A3B8]">
               Registre itens avulsos (individual ou valor total, ex.: Mop, saco de lixo e detergente).
-              Entram na conta do dia 5 divididos igualmente por todos os moradores ativos.
+              Entram na conta do dia {currentUnit.dueDay} divididos igualmente por todos os moradores ativos.
             </p>
           </div>
           {extrasSum > 0 && (
@@ -376,6 +381,7 @@ export function CycleConfigPage({
           />
           <input
             type="number"
+            inputMode="decimal"
             step="0.01"
             min="0.01"
             required
@@ -387,7 +393,7 @@ export function CycleConfigPage({
           <button
             type="submit"
             disabled={savingExtra}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50 transition-colors cursor-pointer"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold sm:min-h-0 text-white hover:bg-emerald-500 disabled:opacity-50 transition-colors cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             {savingExtra ? 'Adicionando...' : 'Adicionar'}
@@ -409,7 +415,7 @@ export function CycleConfigPage({
                   <button
                     type="button"
                     onClick={() => handleDeleteExtra(exp.id)}
-                    className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-rose-500/15 hover:text-rose-300 transition-colors cursor-pointer"
+                    className="rounded-lg p-2.5 text-[#94A3B8] hover:bg-rose-500/15 hover:text-rose-300 transition-colors cursor-pointer"
                     title="Remover item"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -442,6 +448,7 @@ function MoneyInput({
       <label className="block text-xs font-medium text-[#CBD5E1]">{label}</label>
       <input
         type="number"
+        inputMode="decimal"
         step="0.01"
         min="0"
         required

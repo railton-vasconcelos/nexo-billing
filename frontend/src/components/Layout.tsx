@@ -10,16 +10,17 @@ import {
   Zap,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { formatMonthLabel, shiftMonth } from '../api/client';
+import { formatMonthLabel, formatMonthShort, shiftMonth } from '../api/client';
+import { currentUnit, switchUnit, UNITS } from '../units';
 
 export type NavTab = 'dashboard' | 'config' | 'residents' | 'receipts' | 'logs';
 
-const NAV_ITEMS: { id: NavTab; label: string; icon: typeof Home }[] = [
-  { id: 'dashboard', label: 'Rateio', icon: Home },
-  { id: 'config', label: 'Contas & Enel', icon: Zap },
-  { id: 'residents', label: 'Moradores', icon: Users },
-  { id: 'receipts', label: 'Comprovantes', icon: FileCheck2 },
-  { id: 'logs', label: 'Histórico', icon: ClipboardList },
+const NAV_ITEMS: { id: NavTab; label: string; short: string; icon: typeof Home }[] = [
+  { id: 'dashboard', label: 'Rateio', short: 'Rateio', icon: Home },
+  { id: 'config', label: 'Contas & Enel', short: 'Contas', icon: Zap },
+  { id: 'residents', label: 'Moradores', short: 'Moradores', icon: Users },
+  { id: 'receipts', label: 'Comprovantes', short: 'Pix', icon: FileCheck2 },
+  { id: 'logs', label: 'Histórico', short: 'Histórico', icon: ClipboardList },
 ];
 
 export function Layout({
@@ -42,7 +43,7 @@ export function Layout({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-[#0B0F14] text-[#F1F5F9] pb-24 md:pb-0">
+    <div className="min-h-screen bg-[#0B0F14] text-[#F1F5F9] pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
       <div className="flex min-h-screen">
         {/* Desktop Left Navigation Rail */}
         <aside className="hidden w-64 shrink-0 border-r border-[#1B2432] bg-[#0F141C] md:sticky md:top-0 md:flex md:h-screen md:flex-col">
@@ -51,8 +52,8 @@ export function Layout({
               <ReceiptText className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-base font-bold tracking-tight text-white">AP132</div>
-              <div className="text-xs text-[#8496AD]">Gestão de rateio</div>
+              <div className="text-base font-bold tracking-tight text-white">Nexo</div>
+              <div className="text-xs text-[#8496AD]">{currentUnit.name}</div>
             </div>
           </div>
 
@@ -109,29 +110,37 @@ export function Layout({
         {/* Main Column */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top Bar */}
-          <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#1B2432] bg-[#0B0F14]/90 px-4 py-3.5 backdrop-blur-md sm:px-6">
-            <div className="flex items-center gap-2.5 md:hidden">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-                <ReceiptText className="h-4 w-4" />
-              </div>
-            </div>
+          <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-[#1B2432] bg-[#0B0F14]/90 px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md sm:gap-3 sm:px-6 sm:py-3.5">
+            <select
+              value={currentUnit.id}
+              onChange={(e) => switchUnit(e.target.value)}
+              aria-label="Unidade"
+              className="h-10 shrink-0 rounded-xl border border-[#222E3E] bg-[#121821] px-2.5 text-sm font-semibold text-white outline-none focus:border-emerald-500 cursor-pointer"
+            >
+              {UNITS.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.short}
+                </option>
+              ))}
+            </select>
 
-            <div className="flex items-center gap-1 rounded-xl border border-[#222E3E] bg-[#121821] p-1">
+            <div className="flex min-w-0 items-center rounded-xl border border-[#222E3E] bg-[#121821] p-0.5 sm:gap-1 sm:p-1">
               <button
                 type="button"
                 onClick={() => onChangeMonth(shiftMonth(selectedMonth, -1))}
-                className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#1B2534] hover:text-white cursor-pointer"
+                className="rounded-lg p-2.5 text-[#94A3B8] hover:bg-[#1B2534] hover:text-white cursor-pointer sm:p-1.5"
                 aria-label="Mês anterior"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="min-w-[132px] px-1 sm:min-w-[144px] sm:px-2 text-center text-sm font-semibold text-white tabular-nums">
-                {formatMonthLabel(selectedMonth)}
+              <span className="min-w-[80px] truncate text-center text-sm font-semibold text-white tabular-nums sm:min-w-[144px] sm:px-2">
+                <span className="sm:hidden">{formatMonthShort(selectedMonth)}</span>
+                <span className="hidden sm:inline">{formatMonthLabel(selectedMonth)}</span>
               </span>
               <button
                 type="button"
                 onClick={() => onChangeMonth(shiftMonth(selectedMonth, 1))}
-                className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#1B2534] hover:text-white cursor-pointer"
+                className="rounded-lg p-2.5 text-[#94A3B8] hover:bg-[#1B2534] hover:text-white cursor-pointer sm:p-1.5"
                 aria-label="Próximo mês"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -141,21 +150,21 @@ export function Layout({
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#222E3E] bg-[#121821] p-2 text-[#CBD5E1] hover:bg-[#1A2433] md:hidden cursor-pointer"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#222E3E] bg-[#121821] text-[#CBD5E1] hover:bg-[#1A2433] md:hidden cursor-pointer"
               aria-label="Sair"
             >
               <LogOut className="h-4 w-4" />
             </button>
           </header>
 
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">{children}</main>
+          <main className="mx-auto w-full max-w-5xl flex-1 px-3.5 py-5 sm:px-6 sm:py-6">{children}</main>
         </div>
       </div>
 
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navegação mobile"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#1B2432] bg-[#0F141C]/95 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#1B2432] bg-[#0F141C]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -165,12 +174,13 @@ export function Layout({
               key={item.id}
               type="button"
               onClick={() => onSelectTab(item.id)}
-              className={`relative flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium cursor-pointer ${
+              aria-current={isActive ? 'page' : undefined}
+              className={`relative flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium cursor-pointer ${
                 isActive ? 'text-emerald-400' : 'text-[#7B8DA4]'
               }`}
             >
-              <Icon className="h-4 w-4" />
-              <span className="truncate">{item.label.split(' ')[0]}</span>
+              <Icon className="h-5 w-5" />
+              <span className="max-w-full truncate px-0.5">{item.short}</span>
               {item.id === 'receipts' && attentionCount > 0 && (
                 <span className="absolute top-1.5 right-3 h-2 w-2 rounded-full bg-rose-500" />
               )}

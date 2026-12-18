@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from backend.db.models import BillingCycle, Charge, NotificationLog, Resident
-from backend.domain.billing import calculate_day5_charge, calculate_energy_charge
+from backend.domain.billing import calculate_day5_charge, calculate_energy_charge, quantize_money
 from backend.domain.phone import normalize_br_phone
 from backend.domain.pix_brcode import build_pix_copy_paste
 from backend.domain.schedule_rules import (
@@ -41,25 +41,26 @@ def build_group_summary_text(cycle: BillingCycle, active_count: int, settings: S
         apartment_fund_fee=cycle.apartment_fund_fee,
         water_fee=cycle.water_fee,
         extra_expenses_total=extra_total,
+        due_day=settings.base_due_day,
     )
 
     lines = [
-        f"📋 *Resumo de Contas AP132 — Competência {cycle.billing_month}* (ref. {cycle.reference_month})",
+        f"📋 *Resumo de Contas {settings.unit_name} — Competência {cycle.billing_month}* (ref. {cycle.reference_month})",
         "",
         f"👥 *Moradores ativos:* {active_count}",
-        "🏠 *Contas base (vencimento dia 05):*",
+        f"🏠 *Contas base (vencimento dia {day5.due_date.day:02d}):*",
         f"• Aluguel: {_fmt_brl(cycle.rent_amount)}",
-        f"• Condomínio: {_fmt_brl(cycle.condo_amount)}",
+        *([f"• Condomínio: {_fmt_brl(cycle.condo_amount)}"] if cycle.condo_amount else []),
         f"• Internet: {_fmt_brl(cycle.internet_amount)}",
-        f"• IPTU: {_fmt_brl(cycle.iptu_amount)}",
+        *([f"• IPTU: {_fmt_brl(cycle.iptu_amount)}"] if cycle.iptu_amount else []),
     ]
     for exp in extras:
         lines.append(f"• {exp.description}: {_fmt_brl(exp.amount)}")
     lines.extend([
         f"• Total base: {_fmt_brl(day5.base_total)} ÷ {active_count} = {_fmt_brl(day5.base_share_per_resident)}",
-        f"• + Fundo do AP: {_fmt_brl(day5.apartment_fund_fee)}",
-        f"• + Cota de água: {_fmt_brl(day5.water_fee)}",
-        f"💰 *Total até dia 05 ({day5.due_date.strftime('%d/%m')}): {_fmt_brl(day5.total_per_resident)} por morador*",
+        *([f"• + Fundo do AP: {_fmt_brl(day5.apartment_fund_fee)}"] if day5.apartment_fund_fee else []),
+        *([f"• + Cota de água: {_fmt_brl(day5.water_fee)}"] if day5.water_fee else []),
+        f"💰 *Total até dia {day5.due_date.day:02d} ({day5.due_date.strftime('%d/%m')}): {_fmt_brl(day5.total_per_resident)} por morador*",
         "",
     ])
 
@@ -76,7 +77,20 @@ def build_group_summary_text(cycle: BillingCycle, active_count: int, settings: S
     else:
         lines.append("⚡ *Energia Enel (venc. até dia 10):* aguardando fechamento da fatura.")
 
-    if settings.pix_display_key or settings.pix_display_recipient:
+    if settings.pix_utilities_key:
+        boleto = quantize_money((day5.base_total - cycle.internet_amount) / active_count)
+        utilities = quantize_money(cycle.internet_amount / active_count)
+        label = "internet"
+        if cycle.energy_amount is not None:
+            utilities += energy.total_per_resident
+            label = "internet + energia"
+        lines.extend([
+            "",
+            "🔑 *Cada um faz 2 Pix:*",
+            f"• {_fmt_brl(boleto)} (boleto do aluguel): `{settings.pix_display_key}`",
+            f"• {_fmt_brl(utilities)} ({label}): `{settings.pix_utilities_key}`",
+        ])
+    elif settings.pix_display_key or settings.pix_display_recipient:
         lines.append("")
         lines.append("🔑 *Dados para Pix:*")
         if settings.pix_display_key:
@@ -84,8 +98,9 @@ def build_group_summary_text(cycle: BillingCycle, active_count: int, settings: S
         if settings.pix_display_recipient:
             lines.append(f"• Destinatário: {settings.pix_display_recipient}")
 
-    lines.append("")
-    lines.append("📩 *Importante:* após pagar, envie o comprovante Pix *no privado* para dar baixa automática (OK).")
+    if settings.collection_enabled:
+        lines.append("")
+        lines.append("📩 *Importante:* após pagar, envie o comprovante Pix *no privado* para dar baixa automática (OK).")
     return "\n".join(lines)
 
 
@@ -93,14 +108,14 @@ def build_private_reminder_text(
     resident: Resident, charge: Charge, cycle: BillingCycle, settings: Settings
 ) -> str:
     label = (
-        f"Parcela do dia 05 (ref. {cycle.reference_month})"
+        f"Parcela do dia {charge.due_date.day:02d} (ref. {cycle.reference_month})"
         if charge.charge_type == "dia_5"
         else f"Energia Enel (dia 10 — {cycle.billing_month})"
     )
     lines = [
         f"Olá, *{resident.display_name}*! 👋",
         "",
-        f"Lembrete da sua *{label}* do AP132:",
+        f"Lembrete da sua *{label}* do {settings.unit_name}:",
         f"• Valor: *{_fmt_brl(charge.total_amount)}*",
         f"• Vencimento: *{charge.due_date.strftime('%d/%m/%Y')}*",
     ]
@@ -148,6 +163,10 @@ def send_monthly_group_summary(
     if not active_count:
         return {"status": "skipped", "reason": "Nenhum morador ativo cadastrado."}
 
+    # Aluguel zerado = boleto ainda não lançado; não cobrar valor incompleto.
+    if not cycle.rent_amount:
+        return {"status": "skipped", "reason": "Aluguel ainda não lançado nesta competência."}
+
     dedup_key = f"group_summary:{cycle.id}:{effective_today.isoformat()}"
     if not force and _already_sent(db, dedup_key):
         return {"status": "skipped", "reason": "Resumo do grupo já enviado hoje."}
@@ -187,6 +206,9 @@ def send_daily_private_reminders(
 
     The scheduled job sends at most 1x/day; `force` (manual button) resends even if already sent today.
     """
+    if not settings.collection_enabled:
+        return {"sent": 0, "skipped": 0, "failed": 0}
+
     effective_today = today or today_in_tz(settings)
     billing_month = f"{effective_today.year:04d}-{effective_today.month:02d}"
     cycle = get_or_create_cycle(db, settings, billing_month)
@@ -207,6 +229,9 @@ def send_daily_private_reminders(
         # Re-read fresh state right before dispatch to guarantee immediate stop after OK
         db.refresh(charge)
         resident = charge.resident
+        if charge.charge_type == "dia_5" and not cycle.rent_amount:
+            counts["skipped"] += 1
+            continue
         if not resident or not resident.active:
             counts["skipped"] += 1
             continue

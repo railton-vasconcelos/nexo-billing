@@ -66,6 +66,11 @@ export function App() {
     void loadCycle();
   }, [loadCycle]);
 
+  // Cada aba começa do topo, e não na rolagem da anterior.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab]);
+
   async function handleLogout() {
     try {
       await api.logout();
@@ -78,7 +83,7 @@ export function App() {
   if (!authChecked) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#0B0F14] text-sm text-[#94A3B8]">
-        Carregando painel AP132...
+        Carregando painel Nexo...
       </div>
     );
   }
@@ -130,7 +135,7 @@ export function App() {
       {toast && (
         <div
           role="status"
-          className={`fixed bottom-20 right-4 z-50 max-w-sm rounded-2xl border px-4 py-3 text-xs font-medium shadow-xl shadow-black/40 md:bottom-5 ${
+          className={`fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 rounded-2xl sm:left-auto sm:max-w-sm border px-4 py-3 text-xs font-medium shadow-xl shadow-black/40 md:bottom-5 ${
             toast.tone === 'ok'
               ? 'border-emerald-500/35 bg-[#121E1C] text-emerald-100'
               : 'border-rose-500/40 bg-[#251319] text-rose-100'

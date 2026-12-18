@@ -1,1 +1,1 @@
-"""Database layer for AP132."""
+"""Database layer for Nexo."""

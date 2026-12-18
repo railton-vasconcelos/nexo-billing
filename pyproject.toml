@@ -1,5 +1,5 @@
 [project]
-name = "ap132-billing"
+name = "nexo-billing"
 version = "0.1.0"
 description = "Sistema web de gestão de rateio, captura Enel Ceará, validação Pix local e cobranças via Evolution API"
 requires-python = ">=3.12"

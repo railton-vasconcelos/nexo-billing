@@ -1,1 +1,1 @@
-"""Backend package for AP132 billing management system."""
+"""Backend package for Nexo billing management system."""
