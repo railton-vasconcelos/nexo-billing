@@ -1,15 +1,56 @@
 @import "tailwindcss";
 
+/* Tokens de cor: as utilities (bg-surface, text-muted, border-line...) leem as variáveis
+   --t-*, e cada unidade troca só os valores. AP132 = grafite; APJ = ameixa/rosé. */
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-canvas: var(--t-canvas);
+  --color-surface: var(--t-surface);
+  --color-raised: var(--t-raised);
+  --color-line: var(--t-line);
+  --color-ink: var(--t-ink);
+  --color-muted: var(--t-muted);
+  --color-accent: var(--t-accent);
+  --color-primary: var(--t-primary);
+  --color-on-primary: var(--t-on-primary);
+  --color-track: var(--t-track);
+  --color-ok: var(--t-ok);
+  --color-warn: var(--t-warn);
+  --color-bad: var(--t-bad);
+}
+
 @layer base {
   :root {
     color-scheme: dark;
-    --surface-canvas: #0b0f14;
-    --surface-card: #121821;
-    --surface-elevated: #171f2b;
-    --border-subtle: #1f2937;
-    --ink-primary: #f1f5f9;
-    --ink-secondary: #94a3b8;
-    --accent-ok: #10b981;
+    --t-canvas: #0c0c0e;
+    --t-surface: #151518;
+    --t-raised: #1c1c20;
+    --t-line: #29292e;
+    --t-ink: #f4f4f5;
+    --t-muted: #a1a1aa;
+    --t-accent: #b4aeff;
+    --t-primary: #f4f4f5;
+    --t-on-primary: #0c0c0e;
+    --t-track: #25252a;
+    --t-ok: #86d9b9;
+    --t-warn: #f2c77a;
+    --t-bad: #f49a8c;
+  }
+
+  :root[data-unit="apj"] {
+    --t-canvas: #170b18;
+    --t-surface: #231329;
+    --t-raised: #2f1a36;
+    --t-line: #46294e;
+    --t-ink: #fbeff6;
+    --t-muted: #cdb0c8;
+    --t-accent: #f49ac8;
+    --t-primary: #f49ac8;
+    --t-on-primary: #2b0d20;
+    --t-track: #3a2143;
+    --t-ok: #8eddbf;
+    --t-warn: #f5c584;
+    --t-bad: #ff94a8;
   }
 
   html {
@@ -27,9 +68,12 @@
   }
 
   body {
-    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-    background-color: var(--surface-canvas);
-    color: var(--ink-primary);
+    background-color: var(--t-canvas);
+    color: var(--t-ink);
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--t-accent) 30%, transparent);
   }
 }
 

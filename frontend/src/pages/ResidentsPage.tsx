@@ -113,8 +113,8 @@ export function ResidentsPage({
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Moradores</h1>
-          <p className="mt-1 text-sm text-[#94A3B8]">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Moradores</h1>
+          <p className="mt-1 text-sm text-muted">
             {activeCount} ativo(s) de {residents.length} cadastrado(s). O número do WhatsApp identifica
             os comprovantes Pix enviados no privado.
           </p>
@@ -123,7 +123,7 @@ export function ResidentsPage({
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors cursor-pointer sm:min-h-0"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:opacity-90 transition-colors cursor-pointer sm:min-h-0"
         >
           <Plus className="h-4 w-4" />
           Adicionar morador
@@ -133,16 +133,16 @@ export function ResidentsPage({
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-emerald-500/30 bg-[#121821] p-5 space-y-4"
+          className="rounded-2xl border border-ok/30 bg-surface p-5 space-y-4"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-ink">
               {editing ? `Editar ${editing.name}` : 'Novo morador'}
             </h2>
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="rounded-lg p-2 text-[#94A3B8] hover:bg-[#1B2534] hover:text-white cursor-pointer"
+              className="rounded-lg p-2 text-muted hover:bg-raised hover:text-ink cursor-pointer"
               aria-label="Fechar"
             >
               <X className="h-4 w-4" />
@@ -151,18 +151,18 @@ export function ResidentsPage({
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-[#CBD5E1]">Nome</label>
+              <label className="block text-xs font-medium text-ink">Nome</label>
               <input
                 type="text"
                 required
                 placeholder="Ex.: Lucas Ferreira"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#263244] bg-[#0E131B] px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
+                className="mt-1.5 w-full rounded-xl border border-line bg-raised px-3 py-2 text-sm text-ink outline-none focus:border-accent"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#CBD5E1]">
+              <label className="block text-xs font-medium text-ink">
                 Apelido (opcional, usado nas mensagens)
               </label>
               <input
@@ -171,11 +171,11 @@ export function ResidentsPage({
                 placeholder="Ex.: Luquinha"
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#263244] bg-[#0E131B] px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
+                className="mt-1.5 w-full rounded-xl border border-line bg-raised px-3 py-2 text-sm text-ink outline-none focus:border-accent"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#CBD5E1]">WhatsApp (com DDD)</label>
+              <label className="block text-xs font-medium text-ink">WhatsApp (com DDD)</label>
               <input
                 type="text"
                 required
@@ -183,11 +183,11 @@ export function ResidentsPage({
                 placeholder="Ex.: 85999998888"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#263244] bg-[#0E131B] px-3 py-2 text-sm text-white tabular-nums outline-none focus:border-emerald-500"
+                className="mt-1.5 w-full rounded-xl border border-line bg-raised px-3 py-2 text-sm text-ink tabular-nums outline-none focus:border-accent"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#CBD5E1]">
+              <label className="block text-xs font-medium text-ink">
                 Nomes alternativos no Pix (opcional, separados por vírgula)
               </label>
               <input
@@ -195,11 +195,11 @@ export function ResidentsPage({
                 placeholder="Ex.: Maria Ferreira (mãe)"
                 value={aliases}
                 onChange={(e) => setAliases(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#263244] bg-[#0E131B] px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
+                className="mt-1.5 w-full rounded-xl border border-line bg-raised px-3 py-2 text-sm text-ink outline-none focus:border-accent"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#CBD5E1]">
+              <label className="block text-xs font-medium text-ink">
                 WhatsApp LID (opcional — Evolution v2)
               </label>
               <input
@@ -207,7 +207,7 @@ export function ResidentsPage({
                 placeholder="Ex.: 123456789@lid"
                 value={lid}
                 onChange={(e) => setLid(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#263244] bg-[#0E131B] px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
+                className="mt-1.5 w-full rounded-xl border border-line bg-raised px-3 py-2 text-sm text-ink outline-none focus:border-accent"
               />
             </div>
           </div>
@@ -216,14 +216,14 @@ export function ResidentsPage({
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="min-h-11 rounded-xl border border-[#263244] px-3.5 py-2 text-sm sm:min-h-0 sm:text-xs font-medium text-[#CBD5E1] hover:bg-[#1B2534] cursor-pointer"
+              className="min-h-11 rounded-xl border border-line px-3.5 py-2 text-sm sm:min-h-0 sm:text-xs font-medium text-ink hover:bg-raised cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="min-h-11 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50 cursor-pointer sm:min-h-0 sm:text-xs"
+              className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:opacity-90 disabled:opacity-50 cursor-pointer sm:min-h-0 sm:text-xs"
             >
               {saving ? 'Salvando...' : editing ? 'Salvar alterações' : 'Cadastrar morador'}
             </button>
@@ -244,7 +244,7 @@ export function ResidentsPage({
             <button
               type="button"
               onClick={openCreate}
-              className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 cursor-pointer"
+              className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:opacity-90 cursor-pointer"
             >
               Adicionar primeiro morador
             </button>
@@ -255,26 +255,26 @@ export function ResidentsPage({
           {residents.map((r) => (
             <div
               key={r.id}
-              className="flex flex-col gap-3 rounded-2xl border border-[#1F2937] bg-[#121821] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+              className="flex flex-col gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2.5">
                   <span
-                    className={`font-semibold ${r.active ? 'text-white' : 'text-[#64748B] line-through'}`}
+                    className={`font-semibold ${r.active ? 'text-ink' : 'text-muted line-through'}`}
                   >
                     {r.name}
                   </span>
                   <span
                     className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                       r.active
-                        ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
-                        : 'border-slate-700 bg-slate-800 text-slate-400'
+                        ? 'border-ok/30 bg-ok/15 text-ok'
+                        : 'border-line bg-raised text-muted'
                     }`}
                   >
                     {r.active ? 'Ativo' : 'Inativo'}
                   </span>
                 </div>
-                <div className="mt-1 break-words text-xs text-[#94A3B8] tabular-nums">
+                <div className="mt-1 break-words text-xs text-muted tabular-nums">
                   {r.nickname ? `Apelido: ${r.nickname} · ` : ''}
                   WhatsApp: {r.phone}
                   {r.pix_payer_aliases ? ` · Aliases: ${r.pix_payer_aliases}` : ''}
@@ -285,7 +285,7 @@ export function ResidentsPage({
                 <button
                   type="button"
                   onClick={() => openEdit(r)}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#263244] bg-[#161E2A] px-3 py-1.5 text-sm sm:min-h-0 sm:text-xs font-medium text-[#CBD5E1] hover:bg-[#1E293B] cursor-pointer"
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-sm sm:min-h-0 sm:text-xs font-medium text-ink hover:bg-raised cursor-pointer"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Editar
@@ -295,8 +295,8 @@ export function ResidentsPage({
                   onClick={() => toggleActive(r)}
                   className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-medium cursor-pointer sm:min-h-0 sm:text-xs ${
                     r.active
-                      ? 'border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
-                      : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                      ? 'border-bad/30 bg-bad/10 text-bad hover:bg-bad/20'
+                      : 'border-ok/30 bg-ok/10 text-ok hover:bg-ok/20'
                   }`}
                 >
                   {r.active ? (
