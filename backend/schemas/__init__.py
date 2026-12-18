@@ -14,10 +14,20 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
+class ChangeCredentialsRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    username: str = Field(min_length=1, max_length=64)
+    # Vazio mantém a senha atual (só troca o usuário).
+    new_password: str | None = Field(default=None, max_length=256)
+
+
 class AuthUserResponse(BaseModel):
     username: str
     authenticated: bool = True
     token: str | None = None
+    # Unidade para onde o login leva; `locked` impede trocar para outra.
+    unit: str = "ap132"
+    locked: bool = False
 
 
 class ResidentCreate(BaseModel):

@@ -58,6 +58,15 @@ export const api = {
       body: JSON.stringify({ username, password }),
     }),
   logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+  changeCredentials: (currentPassword: string, username: string, newPassword: string | null) =>
+    request<AuthUser>('/api/auth/credentials', {
+      method: 'POST',
+      body: JSON.stringify({
+        current_password: currentPassword,
+        username,
+        new_password: newPassword,
+      }),
+    }),
 
   // Cycles
   energyHistory: () =>

@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     jwt_secret_key: str = "dev-insecure-secret-change-me-at-least-32-chars"
     jwt_expire_minutes: int = 720
     cookie_secure: bool = False
+    # Limite de requisições por IP por minuto (login/troca de senha têm o seu, mais baixo).
+    api_rate_limit_per_minute: int = 300
+    auth_rate_limit_per_minute: int = 10
 
     # Valores padrão da competência (editáveis no painel)
     default_condo_amount: Decimal = Decimal("600.00")

@@ -30,6 +30,9 @@ def _apj_defaults(base: Settings) -> dict[str, object]:
     data_dir = Path(base.database_url.removeprefix("sqlite:///")).parent
     return {
         **{name: fields[name].default for name in own},
+        # Login próprio (APJ_ADMIN_* ou trocado no painel): nunca o do AP132.
+        "admin_username": "",
+        "admin_password": "",
         "unit_name": "Apartamento J",
         # Resumo, contas e PDFs vão pro grupo das 4 moradoras.
         "evolution_group_name": "APJ Benfica",

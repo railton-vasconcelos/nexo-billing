@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import hashlib
 import hmac
+from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -12,54 +12,55 @@ from fastapi import Cookie, Depends, Header, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from backend.db.session import get_db, resolve_unit_settings
+from backend.db.session import get_db, get_session_factory, resolve_unit_settings
+from backend.services.credential_service import (  # noqa: F401  (reexportados)
+    current_login,
+    hash_password_pbkdf2,
+    same_username,
+    verify_admin_password,
+)
 from config.settings import Settings
+from config.units import DEFAULT_UNIT, UNIT_IDS, get_unit_settings
 
 SESSION_COOKIE_NAME = "nexo_session"
 _bearer = HTTPBearer(auto_error=False)
 
 
-def hash_password_pbkdf2(password: str, salt: str, iterations: int = 200_000) -> str:
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), iterations)
-    return f"pbkdf2_sha256${iterations}${salt}${digest.hex()}"
-
-
-def verify_admin_password(plain_password: str, configured_password: str) -> bool:
-    if not configured_password:
-        return False
-    if configured_password.startswith("pbkdf2_sha256$"):
-        parts = configured_password.split("$")
-        if len(parts) != 4:
-            return False
-        _, iter_str, salt, expected_hex = parts
-        try:
-            iterations = int(iter_str)
-        except ValueError:
-            return False
-        computed = hashlib.pbkdf2_hmac(
-            "sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), iterations
-        ).hex()
-        return hmac.compare_digest(computed, expected_hex)
-    return hmac.compare_digest(plain_password, configured_password)
-
-
-def create_access_token(username: str, settings: Settings) -> str:
+def create_access_token(
+    username: str, settings: Settings, unit: str | None = None, version: int = 0
+) -> str:
+    """`unit` prende a sessão a uma só unidade; `version` cai quando o login é trocado."""
     now = datetime.now(UTC)
     payload = {
         "sub": username,
+        **({"unit": unit} if unit else {}),
+        "cv": version,
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=settings.jwt_expire_minutes)).timestamp()),
     }
     return jwt.encode(payload, settings.jwt_secret_key, algorithm="HS256")
 
 
-def decode_access_token(token: str, settings: Settings) -> str | None:
+def decode_access_token(token: str, settings: Settings) -> dict | None:
     try:
         payload = jwt.decode(token, settings.jwt_secret_key, algorithms=["HS256"])
-        sub = payload.get("sub")
-        return str(sub) if sub else None
     except jwt.PyJWTError:
         return None
+    return payload if payload.get("sub") else None
+
+
+def get_login_units() -> list[tuple[str, Settings]]:
+    """Unidades na ordem em que o login é tentado: o AP132 (dono) vem primeiro."""
+    return [(unit, get_unit_settings(unit)) for unit in UNIT_IDS]
+
+
+def get_auth_db() -> Generator[Session, None, None]:
+    """Logins ficam sempre no banco do AP132, qualquer que seja a unidade aberta."""
+    session = get_session_factory()()
+    try:
+        yield session
+    finally:
+        session.close()
 
 
 def get_app_settings(
@@ -68,24 +69,47 @@ def get_app_settings(
     return resolve_unit_settings(x_unit)
 
 
-def require_admin(
+def get_session(
     settings: Annotated[Settings, Depends(get_app_settings)],
+    auth_db: Annotated[Session, Depends(get_auth_db)],
+    units: Annotated[list[tuple[str, Settings]], Depends(get_login_units)],
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)] = None,
     session_cookie: Annotated[str | None, Cookie(alias=SESSION_COOKIE_NAME)] = None,
-) -> str:
+) -> dict:
     token = credentials.credentials if credentials else session_cookie
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Autenticação necessária.",
         )
-    username = decode_access_token(token, settings)
-    if not username:
+    claims = decode_access_token(token, settings)
+    home = (claims or {}).get("unit") or DEFAULT_UNIT
+    login = current_login(auth_db, home, dict(units)[home]) if home in dict(units) else None
+    # Senha ou usuário trocados depois do login: a sessão antiga não vale mais.
+    if (
+        not claims
+        or login is None
+        or not same_username(login.username, str(claims["sub"]))
+        or claims.get("cv", 0) != login.version
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Sessão expirada ou token inválido.",
         )
-    return username
+    return claims
+
+
+def require_admin(
+    claims: Annotated[dict, Depends(get_session)],
+    x_unit: Annotated[str | None, Header(alias="X-Unit")] = None,
+) -> str:
+    locked = claims.get("unit")
+    if locked and locked != (x_unit or DEFAULT_UNIT):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Este login não tem acesso a esta unidade.",
+        )
+    return str(claims["sub"])
 
 
 def verify_webhook_secret(
@@ -108,3 +132,6 @@ def verify_webhook_secret(
 DbSession = Annotated[Session, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_app_settings)]
 AdminUser = Annotated[str, Depends(require_admin)]
+SessionClaims = Annotated[dict, Depends(get_session)]
+LoginUnits = Annotated[list[tuple[str, Settings]], Depends(get_login_units)]
+AuthDb = Annotated[Session, Depends(get_auth_db)]
