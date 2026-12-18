@@ -109,9 +109,25 @@ def init_db(engine: Engine | None = None) -> None:
     target_engine = engine or get_engine()
     Base.metadata.create_all(bind=target_engine)
     # shortcut: create_all não altera tabela existente; usar Alembic se surgir mais migração.
-    if "nickname" not in {c["name"] for c in inspect(target_engine).get_columns("residents")}:
+    resident_cols = {c["name"] for c in inspect(target_engine).get_columns("residents")}
+    if "nickname" not in resident_cols:
         with target_engine.begin() as conn:
             conn.execute(text("ALTER TABLE residents ADD COLUMN nickname VARCHAR(60)"))
+    if "active_until" not in resident_cols:
+        with target_engine.begin() as conn:
+            conn.execute(text("ALTER TABLE residents ADD COLUMN active_until VARCHAR(7)"))
+        cycle_month_cols = {c["name"] for c in inspect(target_engine).get_columns("billing_cycles")}
+        if "active" in resident_cols and "billing_month" in cycle_month_cols:
+            with target_engine.begin() as conn:
+                # Inativos antigos: o último mês vira o último ciclo em que têm cobrança,
+                # para que recalcular esses ciclos não os tire de lá.
+                conn.execute(text(
+                    "UPDATE residents SET active_until = ("
+                    " SELECT MAX(bc.billing_month) FROM charges c"
+                    " JOIN billing_cycles bc ON bc.id = c.cycle_id"
+                    " WHERE c.resident_id = residents.id"
+                    ") WHERE active = :inactive"
+                ), {"inactive": False})
     cycle_cols = {c["name"] for c in inspect(target_engine).get_columns("billing_cycles")}
     for col in ("water_bill_amount", "bank_fee_amount"):
         if col not in cycle_cols:

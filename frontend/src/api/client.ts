@@ -191,6 +191,7 @@ export const api = {
       whatsapp_lid: string | null;
       pix_payer_aliases: string | null;
       active: boolean;
+      active_until: string;
     }>,
   ) =>
     request<Resident>(`/api/residents/${id}`, {

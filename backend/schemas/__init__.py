@@ -39,6 +39,9 @@ class ResidentCreate(BaseModel):
     active: bool = True
 
 
+BILLING_MONTH_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"
+
+
 class ResidentUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=120)
     nickname: str | None = Field(default=None, max_length=60)
@@ -46,6 +49,9 @@ class ResidentUpdate(BaseModel):
     whatsapp_lid: str | None = Field(default=None, max_length=64)
     pix_payer_aliases: str | None = Field(default=None, max_length=500)
     active: bool | None = None
+    # Último mês (YYYY-MM, inclusive) em que o morador entra no rateio. Enviar junto com
+    # active=false para desativar a partir do mês seguinte sem mexer nos meses anteriores.
+    active_until: str | None = Field(default=None, pattern=BILLING_MONTH_PATTERN)
 
 
 class ResidentResponse(BaseModel):
@@ -57,7 +63,8 @@ class ResidentResponse(BaseModel):
     phone: str
     whatsapp_lid: str | None
     pix_payer_aliases: str | None
-    active: bool
+    active: bool  # ativo na competência atual
+    active_until: str | None = None
     created_at: datetime
     updated_at: datetime
 

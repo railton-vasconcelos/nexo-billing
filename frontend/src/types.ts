@@ -13,7 +13,10 @@ export interface Resident {
   phone: string;
   whatsapp_lid: string | null;
   pix_payer_aliases: string | null;
+  /** Ativo na competência atual. */
   active: boolean;
+  /** Último mês (YYYY-MM) no rateio de quem está saindo; null = sem data de saída. */
+  active_until: string | null;
   created_at: string;
   updated_at: string;
 }
