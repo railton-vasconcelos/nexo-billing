@@ -46,17 +46,17 @@ def test_user_changes_own_login_and_old_sessions_drop(api_client, test_settings)
 
 
 def test_each_user_only_changes_their_own_login(api_client, db_session, test_settings, monkeypatch):
-    monkeypatch.setenv("APJ_ADMIN_USERNAME", "Carol")
+    monkeypatch.setenv("APJ_ADMIN_USERNAME", "Karol")
     monkeypatch.setenv("APJ_ADMIN_PASSWORD", "07092022")
-    assert _login(api_client, "carol", "07092022").status_code == 200
+    assert _login(api_client, "karol", "07092022").status_code == 200
 
     # Não dá para pegar o usuário do outro apartamento.
     taken = _change(api_client, current_password="07092022", username="admin", new_password=None)
     assert taken.status_code == 422
-    ok = _change(api_client, current_password="07092022", username="Carol", new_password="senha-nova-carol")
+    ok = _change(api_client, current_password="07092022", username="Karol", new_password="senha-nova-karol")
     assert ok.status_code == 200 and ok.json()["unit"] == "apj"
 
-    assert db_session.get(AdminCredential, "apj").username == "Carol"
+    assert db_session.get(AdminCredential, "apj").username == "Karol"
     # O login do AP132 não mudou.
     assert _login(api_client, "admin", test_settings.admin_password).json()["unit"] == "ap132"
 

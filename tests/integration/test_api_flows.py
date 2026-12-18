@@ -176,8 +176,8 @@ def test_extra_expenses_crud_recalculates_unpaid_charges(auth_client: TestClient
 
 
 def test_login_routes_each_user_to_their_unit(api_client, test_settings, monkeypatch):
-    monkeypatch.setenv("APJ_ADMIN_USERNAME", "Carol")
-    monkeypatch.setenv("APJ_ADMIN_PASSWORD", "senha-da-carol")
+    monkeypatch.setenv("APJ_ADMIN_USERNAME", "Karol")
+    monkeypatch.setenv("APJ_ADMIN_PASSWORD", "senha-da-karol")
 
     owner = api_client.post(
         "/api/auth/login",
@@ -188,12 +188,12 @@ def test_login_routes_each_user_to_their_unit(api_client, test_settings, monkeyp
 
     res = api_client.post(
         "/api/auth/login",
-        json={"username": "carol", "password": "senha-da-carol"},
+        json={"username": "karol", "password": "senha-da-karol"},
         headers={"X-Unit": "ap132"},
     )
     assert res.status_code == 200
-    carol = res.json()
-    assert (carol["username"], carol["unit"], carol["locked"]) == ("Carol", "apj", True)
+    karol = res.json()
+    assert (karol["username"], karol["unit"], karol["locked"]) == ("Karol", "apj", True)
 
     assert api_client.get("/api/auth/me").json()["unit"] == "apj"
     # Presa ao APJ: não enxerga nada do AP132.
