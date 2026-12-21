@@ -15,8 +15,11 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    and_,
+    or_,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.sql.elements import ColumnElement
 
 from backend.db.base import Base, TimestampMixin, utcnow
 
@@ -31,6 +34,9 @@ class Resident(TimestampMixin, Base):
     whatsapp_lid: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     pix_payer_aliases: Mapped[str | None] = mapped_column(Text, nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, index=True)
+    # Último mês de cobrança (YYYY-MM, inclusive) de quem está saindo. Quando preenchido,
+    # manda sobre `active`: o morador entra nos ciclos até esse mês e sai dos seguintes.
+    active_until: Mapped[str | None] = mapped_column(String(7), nullable=True, index=True)
 
     charges: Mapped[list[Charge]] = relationship("Charge", back_populates="resident")
 
@@ -38,6 +44,20 @@ class Resident(TimestampMixin, Base):
     def display_name(self) -> str:
         """Como o morador é chamado nas mensagens."""
         return self.nickname or self.name
+
+    def is_active_in(self, billing_month: str) -> bool:
+        """Se o morador entra no rateio da competência `billing_month` (YYYY-MM)."""
+        if self.active_until is not None:
+            return billing_month <= self.active_until
+        return bool(self.active)
+
+    @classmethod
+    def active_in_clause(cls, billing_month: str) -> ColumnElement[bool]:
+        """Versão SQL de `is_active_in` (YYYY-MM compara bem como texto)."""
+        return or_(
+            and_(cls.active_until.is_(None), cls.active.is_(True)),
+            cls.active_until >= billing_month,
+        )
 
 
 class BillingCycle(TimestampMixin, Base):

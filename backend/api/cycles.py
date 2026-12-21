@@ -50,7 +50,7 @@ def _build_cycle_summary(
     db: DbSession, cycle: BillingCycle, settings: AppSettings
 ) -> CycleSummaryResponse:
     active_count = len(
-        db.scalars(select(Resident.id).where(Resident.active.is_(True))).all()
+        db.scalars(select(Resident.id).where(Resident.active_in_clause(cycle.billing_month))).all()
     )
     charges = list(
         db.scalars(
@@ -166,7 +166,7 @@ def _build_cycle_summary(
                 resident_id=c.resident_id,
                 resident_name=c.resident.name,
                 resident_phone=c.resident.phone,
-                resident_active=c.resident.active,
+                resident_active=c.resident.is_active_in(cycle.billing_month),
                 charge_type=c.charge_type,
                 base_share_amount=c.base_share_amount,
                 extra_fees_amount=c.extra_fees_amount,

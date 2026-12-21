@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from backend.api.deps import AdminUser, AppSettings, DbSession
 from backend.db.models import BillingCycle, Resident
-from backend.domain.billing import current_billing_month
+from backend.domain.billing import current_billing_month, previous_month
 from backend.domain.phone import normalize_br_phone
 from backend.schemas import ResidentCreate, ResidentResponse, ResidentUpdate
 from backend.services.audit_service import record_audit
@@ -16,19 +16,41 @@ from backend.services.cycle_service import sync_cycle_charges, today_in_tz
 router = APIRouter(prefix="/api/residents", tags=["residents"])
 
 
-def _sync_current_cycle_if_exists(db: DbSession, settings: AppSettings) -> None:
-    month_str = current_billing_month(today_in_tz(settings))
-    cycle = db.scalar(select(BillingCycle).where(BillingCycle.billing_month == month_str))
-    if cycle is not None:
+def _current_month(settings: AppSettings) -> str:
+    return current_billing_month(today_in_tz(settings))
+
+
+def _sync_open_cycles(db: DbSession, settings: AppSettings) -> None:
+    """Recalcula só o ciclo atual e os futuros já criados; meses anteriores ficam como estão."""
+    cycles = db.scalars(
+        select(BillingCycle).where(BillingCycle.billing_month >= _current_month(settings))
+    ).all()
+    for cycle in cycles:
         sync_cycle_charges(db, cycle)
 
 
+def _to_response(resident: Resident, month: str) -> ResidentResponse:
+    return ResidentResponse.model_validate(resident).model_copy(
+        update={"active": resident.is_active_in(month)}
+    )
+
+
+def _audit_state(resident: Resident) -> dict[str, object]:
+    return {
+        "name": resident.name,
+        "phone": resident.phone,
+        "active": resident.active,
+        "active_until": resident.active_until,
+    }
+
+
 @router.get("", response_model=list[ResidentResponse])
-def list_residents(db: DbSession, _admin: AdminUser):
-    residents = db.scalars(
-        select(Resident).order_by(Resident.active.desc(), Resident.name.asc())
-    ).all()
-    return list(residents)
+def list_residents(db: DbSession, settings: AppSettings, _admin: AdminUser):
+    month = _current_month(settings)
+    residents = db.scalars(select(Resident).order_by(Resident.name.asc())).all()
+    items = [_to_response(r, month) for r in residents]
+    items.sort(key=lambda r: not r.active)
+    return items
 
 
 @router.post("", response_model=ResidentResponse, status_code=status.HTTP_201_CREATED)
@@ -62,12 +84,12 @@ def create_resident(
         entity_id=resident.id,
         action="create_resident",
         actor=admin,
-        after={"name": resident.name, "phone": resident.phone, "active": resident.active},
+        after=_audit_state(resident),
     )
-    _sync_current_cycle_if_exists(db, settings)
+    _sync_open_cycles(db, settings)
     db.commit()
     db.refresh(resident)
-    return resident
+    return _to_response(resident, _current_month(settings))
 
 
 @router.patch("/{resident_id}", response_model=ResidentResponse)
@@ -82,7 +104,8 @@ def update_resident(
     if resident is None:
         raise HTTPException(status_code=404, detail="Morador não encontrado.")
 
-    before = {"name": resident.name, "phone": resident.phone, "active": resident.active}
+    before = _audit_state(resident)
+    current_month = _current_month(settings)
 
     if payload.name is not None:
         resident.name = payload.name.strip()
@@ -100,8 +123,26 @@ def update_resident(
         resident.whatsapp_lid = payload.whatsapp_lid.strip() or None
     if payload.pix_payer_aliases is not None:
         resident.pix_payer_aliases = payload.pix_payer_aliases.strip() or None
-    if payload.active is not None:
-        resident.active = payload.active
+
+    if payload.active_until is not None:
+        # Saída agendada: continua nos ciclos até active_until e sai dos seguintes.
+        earliest = previous_month(current_month)
+        if payload.active_until < earliest:
+            raise HTTPException(
+                status_code=400,
+                detail=f"O último mês não pode ser anterior a {earliest}: meses passados não são alterados.",
+            )
+        resident.active = False
+        resident.active_until = payload.active_until
+    elif payload.active is True:
+        resident.active = True
+        resident.active_until = None
+    elif payload.active is False:
+        # Sem mês informado: sai já da competência atual (comportamento antigo), mas fica
+        # registrado até quando entrou, para não sumir dos ciclos anteriores.
+        resident.active = False
+        if resident.active_until is None or resident.active_until >= current_month:
+            resident.active_until = previous_month(current_month)
 
     record_audit(
         db,
@@ -110,9 +151,9 @@ def update_resident(
         action="update_resident",
         actor=admin,
         before=before,
-        after={"name": resident.name, "phone": resident.phone, "active": resident.active},
+        after=_audit_state(resident),
     )
-    _sync_current_cycle_if_exists(db, settings)
+    _sync_open_cycles(db, settings)
     db.commit()
     db.refresh(resident)
-    return resident
+    return _to_response(resident, current_month)

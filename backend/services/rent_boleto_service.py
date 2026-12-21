@@ -103,7 +103,9 @@ def _send_to_group(db, settings, cycle, boleto, pdf_bytes, filename, client) -> 
     target = resolve_group_target(settings, client)
     if not target:
         return "grupo não configurado ou não encontrado"
-    active = len(db.scalars(select(Resident.id).where(Resident.active.is_(True))).all())
+    active = len(
+        db.scalars(select(Resident.id).where(Resident.active_in_clause(cycle.billing_month))).all()
+    )
     if not active:
         return "nenhum morador ativo"
     dedup = f"rent_boleto_group:{cycle.id}:{boleto.number}"

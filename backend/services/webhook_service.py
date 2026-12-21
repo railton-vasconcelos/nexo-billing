@@ -9,7 +9,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from backend.db.base import utcnow
@@ -95,7 +95,14 @@ def _extract_sender_identifiers(entry: dict[str, Any]) -> tuple[str, str, str | 
 def _find_resident_by_whatsapp(
     db: Session, *, phone: str, lid: str | None
 ) -> Resident | None:
-    residents = list(db.scalars(select(Resident).where(Resident.active.is_(True))))
+    # Quem já saiu mas tem data de saída ainda pode mandar o Pix de um mês em que estava.
+    residents = list(
+        db.scalars(
+            select(Resident).where(
+                or_(Resident.active.is_(True), Resident.active_until.is_not(None))
+            )
+        )
+    )
     if lid:
         for res in residents:
             if res.whatsapp_lid and res.whatsapp_lid.strip().lower() == lid.strip().lower():

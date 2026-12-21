@@ -170,7 +170,9 @@ def send_monthly_group_summary(
         return {"status": "skipped", "reason": "Fora do dia 1º do mês."}
 
     cycle = get_or_create_cycle(db, settings, f"{effective_today.year:04d}-{effective_today.month:02d}")
-    active_count = db.scalars(select(Resident).where(Resident.active.is_(True))).all()
+    active_count = db.scalars(
+        select(Resident).where(Resident.active_in_clause(cycle.billing_month))
+    ).all()
     if not active_count:
         return {"status": "skipped", "reason": "Nenhum morador ativo cadastrado."}
 
@@ -243,7 +245,7 @@ def send_daily_private_reminders(
         if charge.charge_type == "dia_5" and not cycle.rent_amount:
             counts["skipped"] += 1
             continue
-        if not resident or not resident.active:
+        if not resident or not resident.is_active_in(cycle.billing_month):
             counts["skipped"] += 1
             continue
 

@@ -79,9 +79,17 @@ def get_or_create_cycle(
 
 
 def sync_cycle_charges(db: Session, cycle: BillingCycle) -> None:
-    """Dynamically synchronize charges for active residents without altering paid charges."""
+    """Dynamically synchronize charges for active residents without altering paid charges.
+
+    Quem conta é quem está ativo NA competência do ciclo (`Resident.active_in_clause`), não o
+    status de hoje: desativar alguém a partir de janeiro não mexe em dezembro.
+    """
     active_residents = list(
-        db.scalars(select(Resident).where(Resident.active.is_(True)).order_by(Resident.name.asc()))
+        db.scalars(
+            select(Resident)
+            .where(Resident.active_in_clause(cycle.billing_month))
+            .order_by(Resident.name.asc())
+        )
     )
     active_ids = {r.id for r in active_residents}
     due_day = db.info.get("base_due_day", 5)
@@ -360,7 +368,9 @@ def _send_enel_pdf_to_group_if_needed(
         if already is not None:
             return False, None
 
-    active_count = len(db.scalars(select(Resident.id).where(Resident.active.is_(True))).all())
+    active_count = len(
+        db.scalars(select(Resident.id).where(Resident.active_in_clause(cycle.billing_month))).all()
+    )
     per_resident_str = ""
     if active_count > 0 and cycle.energy_amount is not None:
         calc = calculate_energy_charge(

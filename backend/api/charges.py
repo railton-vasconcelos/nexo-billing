@@ -38,7 +38,7 @@ def update_charge_status(
         resident_id=updated.resident_id,
         resident_name=updated.resident.name,
         resident_phone=updated.resident.phone,
-        resident_active=updated.resident.active,
+        resident_active=updated.resident.is_active_in(updated.cycle.billing_month),
         charge_type=updated.charge_type,
         base_share_amount=updated.base_share_amount,
         extra_fees_amount=updated.extra_fees_amount,

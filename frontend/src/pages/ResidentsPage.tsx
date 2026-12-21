@@ -1,8 +1,24 @@
 import { Pencil, Plus, UserCheck, UserMinus, Users, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, ApiError } from '../api/client';
+import { api, ApiError, formatMonthLabel } from '../api/client';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/FeedbackStates';
 import type { Resident } from '../types';
+
+function thisMonth(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** Mês no meio da frase: "dezembro de 2026". */
+function monthText(ym: string): string {
+  return formatMonthLabel(ym).toLowerCase();
+}
+
+function shiftMonth(ym: string, delta: number): string {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
 
 export function ResidentsPage({
   onChanged,
@@ -23,6 +39,9 @@ export function ResidentsPage({
   const [aliases, setAliases] = useState('');
   const [lid, setLid] = useState('');
   const [saving, setSaving] = useState(false);
+  // Desativação: id do morador e último mês em que ele entra no rateio.
+  const [leavingId, setLeavingId] = useState<number | null>(null);
+  const [lastMonth, setLastMonth] = useState(thisMonth());
 
   async function load() {
     setLoading(true);
@@ -94,14 +113,32 @@ export function ResidentsPage({
     }
   }
 
-  async function toggleActive(r: Resident) {
+  function openLeave(r: Resident) {
+    setLeavingId(r.id);
+    setLastMonth(thisMonth());
+  }
+
+  async function confirmLeave(r: Resident) {
+    if (!/^\d{4}-\d{2}$/.test(lastMonth)) return;
     try {
-      await api.updateResident(r.id, { active: !r.active });
+      await api.updateResident(r.id, { active: false, active_until: lastMonth });
+      setLeavingId(null);
       await load();
       await onChanged();
       onToast(
-        !r.active ? `${r.name} reativado no rateio.` : `${r.name} marcado como inativo.`,
+        `${r.name} fica até ${monthText(lastMonth)} e sai do rateio a partir de ${monthText(shiftMonth(lastMonth, 1))}.`,
       );
+    } catch (err) {
+      onToast(err instanceof ApiError ? err.message : 'Erro ao desativar morador.', 'err');
+    }
+  }
+
+  async function reactivate(r: Resident) {
+    try {
+      await api.updateResident(r.id, { active: true });
+      await load();
+      await onChanged();
+      onToast(r.active ? `Saída de ${r.name} cancelada.` : `${r.name} reativado no rateio.`);
     } catch (err) {
       onToast(err instanceof ApiError ? err.message : 'Erro ao alterar status do morador.', 'err');
     }
@@ -255,7 +292,7 @@ export function ResidentsPage({
           {residents.map((r) => (
             <div
               key={r.id}
-              className="flex flex-col gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+              className="flex flex-col gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2.5">
@@ -266,12 +303,20 @@ export function ResidentsPage({
                   </span>
                   <span
                     className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-                      r.active
-                        ? 'border-ok/30 bg-ok/15 text-ok'
-                        : 'border-line bg-raised text-muted'
+                      r.active && r.active_until
+                        ? 'border-warn/30 bg-warn/15 text-warn'
+                        : r.active
+                          ? 'border-ok/30 bg-ok/15 text-ok'
+                          : 'border-line bg-raised text-muted'
                     }`}
                   >
-                    {r.active ? 'Ativo' : 'Inativo'}
+                    {r.active && r.active_until
+                      ? `Sai após ${monthText(r.active_until)}`
+                      : r.active
+                        ? 'Ativo'
+                        : r.active_until
+                          ? `Inativo desde ${monthText(shiftMonth(r.active_until, 1))}`
+                          : 'Inativo'}
                   </span>
                 </div>
                 <div className="mt-1 break-words text-xs text-muted tabular-nums">
@@ -290,28 +335,69 @@ export function ResidentsPage({
                   <Pencil className="h-3.5 w-3.5" />
                   Editar
                 </button>
-                <button
-                  type="button"
-                  onClick={() => toggleActive(r)}
-                  className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-medium cursor-pointer sm:min-h-0 sm:text-xs ${
-                    r.active
-                      ? 'border-bad/30 bg-bad/10 text-bad hover:bg-bad/20'
-                      : 'border-ok/30 bg-ok/10 text-ok hover:bg-ok/20'
-                  }`}
-                >
-                  {r.active ? (
-                    <>
-                      <UserMinus className="h-3.5 w-3.5" />
-                      Desativar
-                    </>
-                  ) : (
-                    <>
-                      <UserCheck className="h-3.5 w-3.5" />
-                      Reativar
-                    </>
-                  )}
-                </button>
+                {r.active && !r.active_until ? (
+                  <button
+                    type="button"
+                    onClick={() => openLeave(r)}
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-bad/30 bg-bad/10 px-3 py-1.5 text-sm font-medium text-bad hover:bg-bad/20 cursor-pointer sm:min-h-0 sm:text-xs"
+                  >
+                    <UserMinus className="h-3.5 w-3.5" />
+                    Desativar
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => reactivate(r)}
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-ok/30 bg-ok/10 px-3 py-1.5 text-sm font-medium text-ok hover:bg-ok/20 cursor-pointer sm:min-h-0 sm:text-xs"
+                  >
+                    <UserCheck className="h-3.5 w-3.5" />
+                    {r.active ? 'Cancelar saída' : 'Reativar'}
+                  </button>
+                )}
               </div>
+
+              {leavingId === r.id && (
+                <div className="w-full rounded-xl border border-bad/30 bg-raised p-3.5 sm:basis-full">
+                  <label className="block text-xs font-medium text-ink" htmlFor={`last-month-${r.id}`}>
+                    Último mês no rateio
+                  </label>
+                  <div className="mt-1.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <input
+                      id={`last-month-${r.id}`}
+                      type="month"
+                      required
+                      min={shiftMonth(thisMonth(), -1)}
+                      value={lastMonth}
+                      onChange={(e) => setLastMonth(e.target.value)}
+                      className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink tabular-nums outline-none focus:border-accent"
+                    />
+                    <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex">
+                      <button
+                        type="button"
+                        onClick={() => setLeavingId(null)}
+                        className="min-h-10 rounded-xl border border-line px-3 py-1.5 text-sm font-medium text-ink hover:bg-surface cursor-pointer sm:min-h-0 sm:text-xs"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => confirmLeave(r)}
+                        disabled={!lastMonth}
+                        className="min-h-10 rounded-xl bg-bad px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer sm:min-h-0 sm:text-xs"
+                      >
+                        Confirmar saída
+                      </button>
+                    </div>
+                  </div>
+                  {lastMonth && (
+                    <p className="mt-2 text-xs text-muted">
+                      Continua em {monthText(lastMonth)} e nos meses anteriores (cobranças e
+                      valores não mudam). Sai do rateio a partir de{' '}
+                      {monthText(shiftMonth(lastMonth, 1))}.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
