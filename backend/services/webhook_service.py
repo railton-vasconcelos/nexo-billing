@@ -13,8 +13,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.db.base import utcnow
-from backend.db.models import Charge, PixReceipt, Resident
-from backend.domain.billing import quantize_money
+from backend.db.models import BillingCycle, Charge, ExtraExpense, PixReceipt, Resident
+from backend.domain.billing import pix_split, quantize_money
 from backend.domain.phone import br_phone_variants, is_group_jid, is_lid_jid, normalize_br_phone
 from backend.domain.pix_validator import (
     ExpectedPixDestination,
@@ -127,6 +127,60 @@ def _select_target_charge(
         if exact:
             return exact[0]
     return ordered[0]
+
+
+PIX_PARTS = {"rent": "aluguel", "utilities": "internet + energia"}
+
+
+def _outstanding_parts(db: Session, cycle: BillingCycle, resident_id: int) -> dict[str, Decimal]:
+    """What the resident still owes on each of the two Pix, discounting halves already approved."""
+    extras = db.scalars(select(ExtraExpense.amount).where(ExtraExpense.cycle_id == cycle.id))
+    base_total = sum(
+        (
+            cycle.condo_amount,
+            cycle.internet_amount,
+            cycle.iptu_amount,
+            cycle.rent_amount,
+            cycle.water_bill_amount,
+            cycle.bank_fee_amount,
+            *extras,
+        ),
+        Decimal("0.00"),
+    )
+    active = len(db.scalars(select(Resident.id).where(Resident.active.is_(True))).all())
+    rent, utilities = pix_split(
+        base_total=base_total,
+        internet_amount=cycle.internet_amount,
+        energy_amount=cycle.energy_amount,
+        active_residents=active,
+    )
+    owed = {"rent": rent, "utilities": utilities}
+    receipts = db.scalars(
+        select(PixReceipt).where(
+            PixReceipt.cycle_id == cycle.id,
+            PixReceipt.resident_id == resident_id,
+            PixReceipt.validation_status == "approved",
+        )
+    )
+    for receipt in receipts:
+        part = json.loads(receipt.extracted_json or "{}").get("part")
+        if part in owed:
+            owed[part] -= receipt.extracted_amount or Decimal("0.00")
+    return {name: max(value, Decimal("0.00")) for name, value in owed.items()}
+
+
+def _match_split_part(
+    pending: list[Charge], outstanding: dict[str, Decimal], amount: Decimal, tolerance: Decimal
+) -> str | None:
+    """"rent"/"utilities" for one half, "all" for everything at once, None for a whole charge."""
+    open_parts = {name: value for name, value in outstanding.items() if value > tolerance}
+    if not open_parts:
+        return None
+    if amount >= sum(open_parts.values()) - tolerance:
+        return "all"
+    if any(abs(charge.total_amount - amount) <= tolerance for charge in pending):
+        return None
+    return min(open_parts, key=lambda name: abs(open_parts[name] - amount))
 
 
 def _detect_media_and_extract(
@@ -406,11 +460,23 @@ def _process_single_entry(
         db.commit()
         return {"status": "em_analise", "receipt_id": receipt.id, "reasons": reasons}
 
+    # Duas chaves Pix (APJ): cada um paga em duas metades que não batem com nenhuma parcela sozinha.
+    tolerance = settings.pix_underpay_tolerance
+    part = None
+    outstanding: dict[str, Decimal] = {}
+    if settings.pix_utilities_key and receipt_data.amount is not None:
+        outstanding = _outstanding_parts(db, cycle, resident.id)
+        part = _match_split_part(pending_charges, outstanding, receipt_data.amount, tolerance)
+    if part == "all":
+        expected_amount = sum(outstanding.values())
+    else:
+        expected_amount = outstanding[part] if part else target_charge.total_amount
+
     expected_dest = _build_expected_destination(settings)
     validation = validate_pix_receipt(
         receipt=receipt_data,
         expected_dest=expected_dest,
-        expected_amount=target_charge.total_amount,
+        expected_amount=expected_amount,
     )
 
     receipt = _persist_receipt(
@@ -426,9 +492,57 @@ def _process_single_entry(
         receipt_data=receipt_data,
         validation_status=validation.status,
         reasons=validation.reasons,
+        part=part,
     )
 
-    if validation.status == "approved":
+    if validation.status == "approved" and part in PIX_PARTS:
+        other = "utilities" if part == "rent" else "rent"
+        if outstanding[other] > tolerance:
+            note = (
+                f"Recebido o Pix do {PIX_PARTS[part]} (receipt #{receipt.id}); "
+                f"falta R$ {outstanding[other]:.2f} ({PIX_PARTS[other]})."
+            )
+            for charge in pending_charges:
+                charge.status = "pendente"
+                charge.notes = note
+            record_audit(
+                db,
+                entity_type="pix_receipt",
+                entity_id=receipt.id,
+                action="pix_half",
+                actor="webhook_pix",
+                after={"part": part, "amount": str(receipt_data.amount)},
+            )
+            db.commit()
+            if settings.pix_send_confirmation_message:
+                evolution.send_text(
+                    sender_phone or resident.phone,
+                    f"✅ Recebi o Pix do *{PIX_PARTS[part]}*, *{resident.display_name}*! "
+                    f"Falta o de *{PIX_PARTS[other]}* (R$ {outstanding[other]:.2f}).",
+                )
+            return {"status": "approved_half", "receipt_id": receipt.id, "part": part}
+
+    if validation.status == "approved" and part:
+        for charge in pending_charges:
+            charge.status = "pago"
+            charge.paid_at = utcnow()
+            charge.paid_via = "pix_auto"
+            charge.notes = f"Baixa automática via Pix (receipt #{receipt.id})."
+            record_audit(
+                db,
+                entity_type="charge",
+                entity_id=charge.id,
+                action="pix_auto_ok",
+                actor="webhook_pix",
+                after={"status": "pago", "receipt_id": receipt.id},
+            )
+        db.commit()
+        if settings.pix_send_confirmation_message:
+            evolution.send_text(
+                sender_phone or resident.phone,
+                f"✅ Tudo certo, *{resident.display_name}*! O mês está marcado como *pago*.",
+            )
+    elif validation.status == "approved":
         before = {"status": target_charge.status}
         target_charge.status = "pago"
         target_charge.paid_at = utcnow()
@@ -549,6 +663,7 @@ def _persist_receipt(
     receipt_data: PixReceiptData,
     validation_status: str,
     reasons: list[str],
+    part: str | None = None,
 ) -> PixReceipt:
     extracted_dict = {
         "is_pix": receipt_data.is_pix,
@@ -562,6 +677,7 @@ def _persist_receipt(
         "payer_name": receipt_data.payer_name,
         "transaction_id": receipt_data.transaction_id,
         "confidence": receipt_data.extraction_confidence,
+        "part": part,
     }
     receipt = PixReceipt(
         cycle_id=cycle_id,
