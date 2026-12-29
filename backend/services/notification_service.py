@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from backend.db.models import BillingCycle, Charge, NotificationLog, Resident
-from backend.domain.billing import calculate_day5_charge, calculate_energy_charge, quantize_money
+from backend.domain.billing import calculate_day5_charge, calculate_energy_charge, pix_split
 from backend.domain.phone import normalize_br_phone
 from backend.domain.pix_brcode import build_pix_copy_paste
 from backend.domain.schedule_rules import (
@@ -89,12 +89,13 @@ def build_group_summary_text(cycle: BillingCycle, active_count: int, settings: S
         lines.append("⚡ *Energia Enel (venc. até dia 10):* aguardando fechamento da fatura.")
 
     if settings.pix_utilities_key:
-        boleto = quantize_money((day5.base_total - cycle.internet_amount) / active_count)
-        utilities = quantize_money(cycle.internet_amount / active_count)
-        label = "internet"
-        if cycle.energy_amount is not None:
-            utilities += energy.total_per_resident
-            label = "internet + energia"
+        boleto, utilities = pix_split(
+            base_total=day5.base_total,
+            internet_amount=cycle.internet_amount,
+            energy_amount=cycle.energy_amount,
+            active_residents=active_count,
+        )
+        label = "internet" if cycle.energy_amount is None else "internet + energia"
         lines.extend([
             "",
             "🔑 *Cada um faz 2 Pix:*",

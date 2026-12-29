@@ -62,6 +62,17 @@ class EnergyCalculation:
     due_date: date
 
 
+def pix_split(
+    *, base_total: Decimal, internet_amount: Decimal, energy_amount: Decimal | None, active_residents: int
+) -> tuple[Decimal, Decimal]:
+    """Per resident, when there are two Pix keys: (rent bills, internet + energy)."""
+    rent = quantize_money((base_total - internet_amount) / active_residents)
+    utilities = quantize_money(internet_amount / active_residents)
+    if energy_amount is not None:
+        utilities += quantize_money(energy_amount / active_residents)
+    return rent, utilities
+
+
 def calculate_day5_charge(
     *,
     condo_amount: Decimal,
