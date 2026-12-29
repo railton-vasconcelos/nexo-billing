@@ -150,6 +150,19 @@ export const api = {
     }
     return body as { status: string; reason: string; billing_month: string; total: string };
   },
+  setBillPaid: (month: string, kind: string, paid: boolean) =>
+    request<{ ok: boolean }>(`/api/cycles/${month}/bills/${kind}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ paid }),
+    }),
+  billPdf: async (month: string, kind: string): Promise<Blob> => {
+    const res = await fetch(`/api/cycles/${month}/bills/${kind}/pdf`, {
+      credentials: 'include',
+      headers: { 'X-Unit': currentUnit.id },
+    });
+    if (!res.ok) throw new ApiError(`Não deu pra abrir o PDF (${res.status})`, res.status);
+    return res.blob();
+  },
   triggerGroupSummary: (month: string) =>
     request<{ status: string; reason?: string; error?: string }>(
       `/api/cycles/${month}/send-summary?force=true`,

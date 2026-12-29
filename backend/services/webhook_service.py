@@ -82,7 +82,8 @@ def _extract_sender_identifiers(entry: dict[str, Any]) -> tuple[str, str, str | 
     """Return (remote_jid, normalized_phone, lid_if_present) for private chats."""
     key = entry.get("key") or {}
     remote_jid = str(key.get("remoteJid") or "")
-    remote_jid_alt = str(key.get("remoteJidAlt") or entry.get("senderPn") or "")
+    # O número de quem chega como @lid vem num campo diferente conforme a versão da Evolution.
+    remote_jid_alt = str(key.get("remoteJidAlt") or key.get("senderPn") or entry.get("senderPn") or "")
 
     lid = remote_jid if is_lid_jid(remote_jid) else None
     phone_source = remote_jid_alt if (lid and remote_jid_alt) else remote_jid

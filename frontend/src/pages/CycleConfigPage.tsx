@@ -1,3 +1,4 @@
+import { BillsCard } from '../components/BillsCard';
 import { EnergyChart } from '../components/EnergyChart';
 import { FileUp, Heart, Mail, Plus, RefreshCw, Save, ShoppingBag, Trash2, Zap } from 'lucide-react';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
@@ -42,6 +43,7 @@ export function CycleConfigPage({
   const [extraAmount, setExtraAmount] = useState('');
   const [savingExtra, setSavingExtra] = useState(false);
   const [tab, setTab] = useState<'d5' | 'en' | 'ex'>('d5');
+  const [apjTab, setApjTab] = useState<'pay' | 'values' | 'send'>('pay');
 
   useEffect(() => {
     if (!cycle) return;
@@ -377,39 +379,75 @@ export function CycleConfigPage({
   /* ---------------- Apartamento J: tudo num total só ---------------- */
   if (currentUnit.splitOnly) {
     return (
-      <div className="space-y-4">
+      <div className="mx-auto max-w-xl space-y-5">
         {error && <ErrorBanner message={error} onRetry={onReload} />}
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight">Contas</h1>
-          <p className="mt-1 text-[13px] leading-relaxed text-muted">
-            {formatMonthLabel(cycle.billing_month)} · Tudo que entra no mês vira um total só, dividido igualmente.
-          </p>
+          <p className="mt-1 text-[13px] text-muted">{formatMonthLabel(cycle.billing_month)}</p>
         </div>
 
-        <section className="rounded-[18px] border border-line bg-surface p-5">
-          <div className="flex items-center gap-1.5 text-[13px] text-muted">
-            <Heart className="h-3.5 w-3.5 fill-accent text-accent" aria-hidden="true" />
-            Total do mês
-          </div>
-          <div className="mt-1 text-[38px] font-semibold leading-tight tracking-[-0.035em] tabular-nums">
-            {formatBRL(monthTotal)}
-          </div>
-          <div className="mt-1.5 text-sm text-muted tabular-nums">
-            <span className="font-semibold text-accent">{formatBRL(monthTotal / activeCount)}</span> por moradora ·{' '}
-            {cycle.active_residents_count} ativa(s) · vence dia {currentUnit.dueDay}
-          </div>
-        </section>
+        <Tabs
+          items={[
+            ['pay', 'Pagar'],
+            ['values', 'Valores'],
+            ['send', 'Enviar PDF'],
+          ]}
+          value={apjTab}
+          onChange={setApjTab}
+        />
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
-          <div className="space-y-4">
-            <section className={`${card} space-y-3`}>
-              <div>
-                <h2 className="text-base font-semibold">Boleto da imobiliária</h2>
-                <p className="mt-1 text-xs leading-relaxed text-muted">
-                  Lê aluguel, IPTU e taxas do PDF e lança na competência do boleto. Também dá pra encaminhar o PDF no
-                  privado do WhatsApp do sistema.
-                </p>
+        {apjTab === 'pay' && (
+          <BillsCard month={cycle.billing_month} bills={cycle.bills} onReload={onReload} onToast={onToast} />
+        )}
+
+        {apjTab === 'values' && (
+          <>
+            <section className="rounded-[18px] border border-line bg-surface p-5">
+              <div className="flex items-center gap-1.5 text-[13px] text-muted">
+                <Heart className="h-3.5 w-3.5 fill-accent text-accent" aria-hidden="true" />
+                Total do mês
               </div>
+              <div className="mt-1 text-[38px] font-semibold leading-tight tracking-[-0.035em] tabular-nums">
+                {formatBRL(monthTotal)}
+              </div>
+              <div className="mt-1.5 text-sm text-muted tabular-nums">
+                <span className="font-semibold text-accent">{formatBRL(monthTotal / activeCount)}</span> por moradora ·{' '}
+                {cycle.active_residents_count} ativa(s)
+              </div>
+            </section>
+
+            <form onSubmit={handleSaveAll} className={`${card} space-y-3`}>
+              <h2 className="text-base font-semibold">Despesas do mês</h2>
+              <div>
+                <MoneyRow label="Aluguel" value={rent} onChange={setRent} />
+                <MoneyRow label="Internet" value={internet} onChange={setInternet} />
+                <MoneyRow label="IPTU" value={iptu} onChange={setIptu} />
+                <MoneyRow label="Taxa de água" value={waterBill} onChange={setWaterBill} />
+                <MoneyRow label="Taxa bancária" value={bankFee} onChange={setBankFee} />
+                <MoneyRow label="Energia" value={energyAmount} onChange={setEnergyAmount} required={false} />
+                <div className="flex min-h-[52px] items-center justify-between gap-3">
+                  <label htmlFor="energy-due" className="text-sm">
+                    Vencimento da energia
+                  </label>
+                  <input
+                    id="energy-due"
+                    type="date"
+                    value={energyDueDate}
+                    onChange={(e) => setEnergyDueDate(e.target.value)}
+                    className="h-11 w-[150px] rounded-[10px] bg-raised px-2.5 text-sm tabular-nums outline-none focus:ring-2 focus:ring-accent/30"
+                  />
+                </div>
+              </div>
+              {saveButton('Salvar')}
+            </form>
+            {extrasCard}
+          </>
+        )}
+
+        {apjTab === 'send' && (
+          <>
+            <section className={`${card} space-y-3`}>
+              <h2 className="text-base font-semibold">Boleto do aluguel</h2>
               <label className="flex min-h-12 items-center justify-center gap-2 rounded-[14px] bg-primary text-sm font-semibold text-on-primary hover:opacity-90 cursor-pointer">
                 <FileUp className="h-4 w-4" />
                 {uploadingBoleto ? 'Lendo boleto...' : 'Enviar PDF do boleto'}
@@ -428,78 +466,18 @@ export function CycleConfigPage({
                   onChange={(e) => setNotifyBoleto(e.target.checked)}
                   className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-accent"
                 />
-                Mandar o PDF e a divisão no grupo, e o Pix (ou código de barras) no privado de quem paga
+                Avisar no grupo e mandar o código para quem paga
               </label>
             </section>
-
-            <form onSubmit={handleSaveAll} className={`${card} space-y-3`}>
-              <div>
-                <h2 className="text-base font-semibold">Despesas do mês</h2>
-                <p className="mt-1 text-xs text-muted">
-                  Tudo soma num total só, dividido por {cycle.active_residents_count || 1} moradora(s).
-                </p>
-              </div>
-              <div>
-                <MoneyRow label="Aluguel" value={rent} onChange={setRent} />
-                <MoneyRow label="Internet" value={internet} onChange={setInternet} />
-                <MoneyRow label="IPTU" value={iptu} onChange={setIptu} />
-                <MoneyRow label="Taxa de água" value={waterBill} onChange={setWaterBill} />
-                <MoneyRow label="Taxa bancária" value={bankFee} onChange={setBankFee} />
-                <div className="space-y-2.5 border-b border-line py-3">
-                  <MoneyRow
-                    label="Energia Enel"
-                    hint={
-                      cycle.latest_enel_log?.status === 'success'
-                        ? `Capturada do e-mail${currentUnit.enelUc ? ` · UC ${currentUnit.enelUc}` : ''}`
-                        : currentUnit.enelUc
-                          ? `UC ${currentUnit.enelUc}`
-                          : undefined
-                    }
-                    value={energyAmount}
-                    onChange={setEnergyAmount}
-                    placeholder="Ex.: 313.74"
-                    required={false}
-                    bare
-                  />
-                  <div className="flex items-center justify-between gap-3">
-                    <label htmlFor="energy-due" className="text-[13px] text-muted">
-                      Vencimento
-                    </label>
-                    <input
-                      id="energy-due"
-                      type="date"
-                      value={energyDueDate}
-                      onChange={(e) => setEnergyDueDate(e.target.value)}
-                      className="h-11 w-[150px] rounded-[10px] bg-raised px-2.5 text-sm tabular-nums outline-none focus:ring-2 focus:ring-accent/30"
-                    />
-                  </div>
-                  {enelButtons(true)}
-                  {pdfCheckbox}
-                  {enelLog}
-                </div>
-              </div>
-              <div className="space-y-2 rounded-[14px] bg-raised p-3.5 text-[13px] tabular-nums">
-                <div className="flex justify-between text-muted">
-                  <span>Compras extras</span>
-                  <span className="text-ink">{formatBRL(extrasSum)}</span>
-                </div>
-                <div className="flex justify-between text-muted">
-                  <span>Total do mês ({cycle.active_residents_count || 0} ativas)</span>
-                  <span className="text-ink">{formatBRL(monthTotal)}</span>
-                </div>
-                <div className="flex items-baseline justify-between border-t border-line pt-2.5 font-semibold">
-                  <span>Por moradora</span>
-                  <span className="text-lg text-accent">{formatBRL(monthTotal / activeCount)}</span>
-                </div>
-              </div>
-              {saveButton('Salvar e recalcular parcelas pendentes')}
-            </form>
-          </div>
-          <div className="space-y-4">
-            {extrasCard}
+            <section className={`${card} space-y-3`}>
+              <h2 className="text-base font-semibold">Fatura de energia</h2>
+              {enelButtons()}
+              {pdfCheckbox}
+              {enelLog}
+            </section>
             <EnergyChart refreshKey={cycle} />
-          </div>
-        </div>
+          </>
+        )}
       </div>
     );
   }
@@ -510,53 +488,21 @@ export function CycleConfigPage({
     ['en', 'Enel'],
     ['ex', 'Extras'],
   ] as const;
-  const hideOnMobile = (id: (typeof tabs)[number][0]) => (tab === id ? '' : 'max-md:hidden');
+  const onlyTab = (id: (typeof tabs)[number][0]) => (tab === id ? '' : 'hidden');
   const energyPer = cycle.energy_amount !== null ? Number(cycle.energy_amount) / activeCount : null;
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-xl space-y-5">
       {error && <ErrorBanner message={error} onRetry={onReload} />}
       <div>
         <h1 className="text-[22px] font-semibold tracking-tight">Contas & Enel</h1>
-        <p className="mt-1 text-[13px] leading-relaxed text-muted">
-          {formatMonthLabel(cycle.billing_month)} · Ajuste as despesas fixas do dia {currentUnit.dueDay} ou importe a
-          fatura de energia da Enel Ceará (via e-mail, PDF ou manual).
-        </p>
+        <p className="mt-1 text-[13px] text-muted">{formatMonthLabel(cycle.billing_month)}</p>
       </div>
 
-      <div className="grid grid-cols-3 divide-x divide-line rounded-2xl border border-line bg-surface tabular-nums">
-        {[
-          { l: `Final dia ${currentUnit.dueDay}`, v: formatBRL(previewFinal), s: 'por morador' },
-          { l: 'Energia', v: energyPer === null ? '—' : formatBRL(energyPer), s: energyPer === null ? 'aguardando fatura' : 'por morador' },
-          { l: 'Extras', v: formatBRL(extrasSum), s: `${formatBRL(extrasSum / activeCount)} cada` },
-        ].map((k) => (
-          <div key={k.l} className="min-w-0 px-3.5 py-3">
-            <div className="text-[11px] text-muted">{k.l}</div>
-            <div className="mt-0.5 truncate text-[15px] font-semibold tracking-tight">{k.v}</div>
-            <div className="truncate text-[11px] text-muted">{k.s}</div>
-          </div>
-        ))}
-      </div>
+      <Tabs items={tabs} value={tab} onChange={setTab} />
 
-      <div role="tablist" aria-label="Seções" className="grid grid-cols-3 gap-1 rounded-[14px] bg-raised p-1 md:hidden">
-        {tabs.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={`min-h-11 rounded-[10px] text-[13px] font-semibold cursor-pointer ${
-              tab === id ? 'bg-surface text-ink shadow-sm shadow-black/30' : 'text-muted'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start xl:grid-cols-3">
-        <form onSubmit={handleSaveBase} className={`${card} space-y-3.5 ${hideOnMobile('d5')}`}>
+      <div>
+        <form onSubmit={handleSaveBase} className={`${card} space-y-3.5 ${onlyTab('d5')}`}>
           <div>
             <h2 className="text-base font-semibold">Ciclo até o dia {currentUnit.dueDay}</h2>
             <p className="mt-1 text-xs leading-relaxed text-muted">
@@ -597,7 +543,7 @@ export function CycleConfigPage({
           {saveButton('Salvar e recalcular parcelas pendentes')}
         </form>
 
-        <div className={`space-y-4 ${hideOnMobile('en')}`}>
+        <div className={`space-y-4 ${onlyTab('en')}`}>
           <section className={`${card} space-y-3.5`}>
             <div>
               <h2 className="flex items-center gap-2 text-base font-semibold">
@@ -662,8 +608,37 @@ export function CycleConfigPage({
           <EnergyChart refreshKey={cycle} />
         </div>
 
-        <div className={hideOnMobile('ex')}>{extrasCard}</div>
+        <div className={onlyTab('ex')}>{extrasCard}</div>
       </div>
+    </div>
+  );
+}
+
+function Tabs<T extends string>({
+  items,
+  value,
+  onChange,
+}: {
+  items: readonly (readonly [T, string])[];
+  value: T;
+  onChange: (id: T) => void;
+}) {
+  return (
+    <div role="tablist" aria-label="Seções" className="grid grid-cols-3 gap-1 rounded-[14px] bg-raised p-1">
+      {items.map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={value === id}
+          onClick={() => onChange(id)}
+          className={`min-h-11 rounded-[10px] text-[13px] font-semibold cursor-pointer ${
+            value === id ? 'bg-surface text-ink shadow-sm shadow-black/30' : 'text-muted hover:text-ink'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
 }

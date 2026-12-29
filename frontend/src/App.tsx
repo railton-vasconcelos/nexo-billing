@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from './api/client';
 import { AccountSettings } from './components/AccountSettings';
 import { Layout, type NavTab } from './components/Layout';
@@ -26,6 +26,7 @@ export function App() {
   const [cycleLoading, setCycleLoading] = useState(false);
   const [cycleError, setCycleError] = useState<string | null>(null);
 
+  const accountRef = useRef<HTMLDialogElement>(null);
   const [toast, setToast] = useState<{ msg: string; tone: 'ok' | 'err' } | null>(null);
 
   const showToast = useCallback((msg: string, tone: 'ok' | 'err' = 'ok') => {
@@ -108,6 +109,7 @@ export function App() {
         username={user.username}
         canSwitchUnit={!user.locked}
         onLogout={handleLogout}
+        onAccount={() => accountRef.current?.showModal()}
       >
         {activeTab === 'dashboard' && (
           <DashboardPage
@@ -121,16 +123,13 @@ export function App() {
           />
         )}
         {activeTab === 'config' && (
-          <div className="space-y-4">
-            <CycleConfigPage
-              cycle={cycle}
-              loading={cycleLoading}
-              error={cycleError}
-              onReload={loadCycle}
-              onToast={showToast}
-            />
-            <AccountSettings user={user} onUpdated={setUser} onToast={showToast} />
-          </div>
+          <CycleConfigPage
+            cycle={cycle}
+            loading={cycleLoading}
+            error={cycleError}
+            onReload={loadCycle}
+            onToast={showToast}
+          />
         )}
         {activeTab === 'residents' && (
           <ResidentsPage onChanged={loadCycle} onToast={showToast} />
@@ -140,6 +139,18 @@ export function App() {
         )}
         {activeTab === 'logs' && <LogsPage />}
       </Layout>
+
+      <dialog
+        ref={accountRef}
+        aria-label="Meu login"
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+        className="m-auto w-[min(92vw,26rem)] rounded-[18px] bg-transparent p-0 text-ink backdrop:bg-black/60"
+      >
+        <AccountSettings user={user} onUpdated={setUser} onToast={showToast} />
+        <form method="dialog">
+          <button className="mt-2 min-h-11 w-full rounded-[14px] bg-raised text-sm font-semibold cursor-pointer">Fechar</button>
+        </form>
+      </dialog>
 
       {toast && (
         <div

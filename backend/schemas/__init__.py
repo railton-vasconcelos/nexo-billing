@@ -117,6 +117,19 @@ class ChargeStatusUpdate(BaseModel):
     note: str | None = Field(default=None, max_length=400)
 
 
+class BillResponse(BaseModel):
+    kind: str
+    amount: Decimal
+    due_date: date | None
+    code: str | None
+    has_pdf: bool
+    paid_at: datetime | None
+
+
+class BillPaidUpdate(BaseModel):
+    paid: bool
+
+
 class CycleSummaryResponse(BaseModel):
     id: int
     billing_month: str
@@ -145,6 +158,7 @@ class CycleSummaryResponse(BaseModel):
     stats: dict[str, int | str]
     charges: list[ChargeResponse]
     latest_enel_log: EnelSyncLogResponse | None = None
+    bills: list[BillResponse] = []
 
 
 class PixReceiptResponse(BaseModel):

@@ -13,12 +13,14 @@ from sqlalchemy.orm import Session
 from backend.db.session import init_db, session_factory_for
 from backend.integrations.enel_email import EnelEmailFetcher
 from backend.integrations.evolution_client import EvolutionClient
-from backend.services.cycle_service import run_enel_sync, today_in_tz
+from backend.integrations.imob_site import fetch_latest_boleto
+from backend.services.cycle_service import get_or_create_cycle, run_enel_sync, today_in_tz
 from backend.services.notification_service import (
     notify_admin,
     send_daily_private_reminders,
     send_monthly_group_summary,
 )
+from backend.services.rent_boleto_service import import_rent_boleto
 from config.settings import Settings, get_settings
 
 logger = logging.getLogger(__name__)
@@ -85,6 +87,53 @@ def job_daily_enel_sync(
         logger.exception("[worker:enel] Erro isolado durante job diário.")
         session.rollback()
         return {"status": "error_isolated", "reason": str(exc)}
+    finally:
+        if should_close:
+            session.close()
+
+
+def job_daily_rent_boleto(
+    *,
+    settings: Settings | None = None,
+    db_session: Session | None = None,
+    evolution: EvolutionClient | None = None,
+) -> dict[str, object]:
+    """Fetch the newest rent boleto from the agency site; a known one is neither relaunched nor resent."""
+    cfg = settings or get_settings()
+    session, should_close = _acquire_session(db_session, cfg)
+    try:
+        try:
+            pdf_bytes, filename = fetch_latest_boleto(cfg)
+            outcome = import_rent_boleto(
+                session,
+                settings=cfg,
+                pdf_bytes=pdf_bytes,
+                filename=filename,
+                evolution=evolution,
+                actor="worker_rent_boleto",
+                reapply=False,
+            )
+        except Exception as exc:
+            logger.exception("[worker:rent_boleto] Erro ao buscar o boleto.")
+            session.rollback()
+            outcome = {"status": "error", "reason": str(exc)}
+        logger.info("[worker:rent_boleto] %s", outcome)
+        if outcome["status"] == "error":
+            today = today_in_tz(cfg)
+            cycle = get_or_create_cycle(session, cfg, f"{today.year:04d}-{today.month:02d}")
+            notify_admin(
+                session,
+                settings=cfg,
+                cycle_id=cycle.id,
+                today=today,
+                evolution=evolution,
+                dedup_key=f"rent_boleto_alert:{today.isoformat()}",
+                text=(
+                    f"🏠 *Não consegui pegar o boleto na imobiliária*\n{outcome['reason']}\n"
+                    "Dá pra enviar o PDF no painel ou aqui no privado."
+                ),
+            )
+        return outcome
     finally:
         if should_close:
             session.close()

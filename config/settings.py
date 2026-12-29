@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     # Boleto da imobiliária: lançado no ciclo e o código vai para quem paga.
     rent_boleto_enabled: bool = False
     rent_payer_phone: str = ""
+    # Área do cliente da imobiliária (sem CPF e senha a busca automática fica desligada).
+    rent_site_token: str = "UA0WczGoXyCjO3TO"  # público: está no link "2ª via" do site
+    rent_site_cpf: str = ""
+    rent_site_password: str = ""
     app_env: str = "development"
     app_timezone: str = "America/Fortaleza"
     api_host: str = "0.0.0.0"

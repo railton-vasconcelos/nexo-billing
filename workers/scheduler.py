@@ -17,6 +17,7 @@ from workers.jobs import (
     job_daily_backup,
     job_daily_enel_sync,
     job_daily_private_reminders,
+    job_daily_rent_boleto,
     job_monthly_group_summary,
 )
 
@@ -46,6 +47,17 @@ def build_scheduler(settings: Settings | None = None) -> BlockingScheduler:
             replace_existing=True,
             misfire_grace_time=3600,
         )
+
+        if unit.rent_boleto_enabled and unit.rent_site_cpf and unit.rent_site_password:
+            scheduler.add_job(
+                job_daily_rent_boleto,
+                trigger=CronTrigger(hour=unit.enel_sync_hour, minute=unit.enel_sync_minute, timezone=tz),
+                id=f"daily_rent_boleto{suffix}",
+                kwargs={"settings": unit},
+                name="Busca diária do boleto na imobiliária",
+                replace_existing=True,
+                misfire_grace_time=3600,
+            )
 
         if unit.collection_enabled:
             # Resumo consolidado no grupo todo dia 1º

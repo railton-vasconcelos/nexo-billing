@@ -8,6 +8,7 @@ import {
   Home,
   LogOut,
   ReceiptText,
+  UserRound,
   Users,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -91,6 +92,7 @@ export function Layout({
   username,
   canSwitchUnit,
   onLogout,
+  onAccount,
   children,
 }: {
   activeTab: NavTab;
@@ -101,6 +103,7 @@ export function Layout({
   username: string;
   canSwitchUnit: boolean;
   onLogout: () => void;
+  onAccount: () => void;
   children: ReactNode;
 }) {
   return (
@@ -142,6 +145,15 @@ export function Layout({
         <MonthSwitcher month={selectedMonth} onChange={onChangeMonth} compact />
         <button
           type="button"
+          onClick={onAccount}
+          title={`Meu login (${username})`}
+          aria-label="Meu login"
+          className="flex h-10 w-10 items-center justify-center rounded-[10px] text-muted hover:text-ink cursor-pointer"
+        >
+          <UserRound className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
           onClick={onLogout}
           title={username}
           className="flex h-10 items-center gap-1.5 rounded-[10px] px-3 text-[13px] text-muted hover:text-ink cursor-pointer"
@@ -155,6 +167,14 @@ export function Layout({
       <header className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-canvas/90 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-md md:hidden">
         {canSwitchUnit && <UnitSelect />}
         <MonthSwitcher month={selectedMonth} onChange={onChangeMonth} />
+        <button
+          type="button"
+          onClick={onAccount}
+          className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted hover:text-ink cursor-pointer"
+          aria-label="Meu login"
+        >
+          <UserRound className="h-4 w-4" />
+        </button>
         <button
           type="button"
           onClick={onLogout}
