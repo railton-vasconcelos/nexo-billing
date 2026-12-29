@@ -74,6 +74,24 @@ class BillingCycle(TimestampMixin, Base):
     )
 
 
+class Bill(Base):
+    """A bill the unit itself pays; tied to the month it refers to."""
+
+    __tablename__ = "bills"
+    __table_args__ = (UniqueConstraint("cycle_id", "kind", name="uq_bill_cycle_kind"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    cycle_id: Mapped[int] = mapped_column(
+        ForeignKey("billing_cycles.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # rent | energy
+    amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    pdf_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class ExtraExpense(Base):
     __tablename__ = "extra_expenses"
 

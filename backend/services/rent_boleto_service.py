@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from decimal import Decimal
 from pathlib import Path
@@ -9,13 +10,14 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.db.models import BillingCycle, ExtraExpense, NotificationLog, Resident
+from backend.db.models import AuditLog, BillingCycle, ExtraExpense, NotificationLog, Resident
 from backend.domain.billing import quantize_money
 from backend.domain.phone import br_phone_variants, normalize_br_phone
 from backend.integrations.enel_email import unlock_and_extract_enel_pdf
 from backend.integrations.evolution_client import EvolutionClient, resolve_group_target
 from backend.integrations.rent_boleto import RentBoleto, parse_rent_boleto
 from backend.services.audit_service import record_audit
+from backend.services.bill_service import save_bill
 from backend.services.cycle_service import get_or_create_cycle, sync_cycle_charges, today_in_tz
 from backend.services.notification_service import _already_sent, _fmt_brl, build_group_summary_text
 from config.settings import Settings
@@ -81,6 +83,17 @@ def _apply_to_cycle(db: Session, cycle: BillingCycle, boleto: RentBoleto, actor:
     sync_cycle_charges(db, cycle)
     db.commit()
     db.refresh(cycle)
+
+
+def _already_imported(db: Session, cycle: BillingCycle, boleto: RentBoleto) -> bool:
+    logs = db.scalars(
+        select(AuditLog).where(
+            AuditLog.entity_type == "billing_cycle",
+            AuditLog.entity_id == cycle.id,
+            AuditLog.action == "import_rent_boleto",
+        )
+    )
+    return any(json.loads(log.after_json or "{}").get("boleto") == boleto.number for log in logs)
 
 
 def _log(db, settings, cycle, kind, target, text, result, dedup_key) -> None:
@@ -151,13 +164,16 @@ def _send_to_payer(db, settings, cycle, boleto, client) -> str:
     return f"{kind} enviado" if result.ok else f"falha ao enviar o código ({result.error})"
 
 
-def _persist_pdf(settings: Settings, boleto: RentBoleto, pdf_bytes: bytes) -> None:
+def _persist_pdf(settings: Settings, boleto: RentBoleto, pdf_bytes: bytes) -> str | None:
     try:
         folder = Path(settings.enel_invoices_dir).parent / "boletos"
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / f"boleto_{boleto.billing_month}_{boleto.number}.pdf").write_bytes(pdf_bytes)
+        path = folder / f"boleto_{boleto.billing_month}_{boleto.number}.pdf"
+        path.write_bytes(pdf_bytes)
+        return str(path)
     except OSError:
         logger.warning("Não foi possível guardar o PDF do boleto.", exc_info=True)
+        return None
 
 
 def import_rent_boleto(
@@ -169,6 +185,7 @@ def import_rent_boleto(
     notify: bool = True,
     evolution: EvolutionClient | None = None,
     actor: str = "admin",
+    reapply: bool = True,
 ) -> dict[str, object]:
     try:
         text, _, _ = unlock_and_extract_enel_pdf(pdf_bytes)
@@ -177,8 +194,19 @@ def import_rent_boleto(
         return {"status": "error", "reason": f"Boleto não lido: {exc}"}
 
     cycle = get_or_create_cycle(db, settings, boleto.billing_month)
-    _apply_to_cycle(db, cycle, boleto, actor)
-    _persist_pdf(settings, boleto, pdf_bytes)
+    # A busca diária não pode desfazer ajustes feitos no painel; envio que falhou é tentado de novo.
+    if reapply or not _already_imported(db, cycle, boleto):
+        _apply_to_cycle(db, cycle, boleto, actor)
+    save_bill(
+        db,
+        cycle_id=cycle.id,
+        kind="rent",
+        amount=boleto.total,
+        due_date=boleto.due_date,
+        code=boleto.payment_code,
+        pdf_path=_persist_pdf(settings, boleto, pdf_bytes),
+    )
+    db.commit()
 
     parts = [f"Boleto {boleto.number} lançado em {boleto.billing_month} ({_fmt_brl(boleto.total)})"]
     if notify:

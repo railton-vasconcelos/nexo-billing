@@ -50,6 +50,11 @@ PIX_DISQUALIFY_KEYWORDS = (
     "nao realizado",
     "em processamento",
     "pendente de aprovacao",
+)
+
+# Palavras de cobrança. Comprovante de quem pagou por QR/copia e cola também as traz, então
+# só desclassificam quando não há ID de transação.
+PIX_CHARGE_KEYWORDS = (
     "boleto bancario",
     "linha digitavel",
     "qr code",
@@ -431,8 +436,11 @@ def parse_pix_text(raw_text: str, extraction_confidence: float = 1.0) -> PixRece
     norm_full = normalize_text(cleaned_text)
     lines = [line.strip() for line in cleaned_text.splitlines() if line.strip()]
 
-    is_disqualified = any(kw in norm_full for kw in PIX_DISQUALIFY_KEYWORDS)
     e2e_match = E2E_RE.search(cleaned_text)
+    completed = bool(e2e_match) or "id da transacao" in norm_full or "id de transacao" in norm_full
+    is_disqualified = any(kw in norm_full for kw in PIX_DISQUALIFY_KEYWORDS) or (
+        not completed and any(kw in norm_full for kw in PIX_CHARGE_KEYWORDS)
+    )
     transaction_id = e2e_match.group(1) if e2e_match else _extract_labeled_value(
         lines, ("id da transação", "id da transacao", "código da transação", "endtoend", "identificador")
     )

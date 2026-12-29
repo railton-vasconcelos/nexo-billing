@@ -89,6 +89,14 @@ def test_import_fills_cycle_and_sends_group_and_payer(tmp_path, test_settings, f
     assert to_payer[1] == "34191090081330340878895315580001116560000064209"
     assert "já enviado" in again["reason"]
 
+    # busca diária (reapply=False): não desfaz ajuste feito no painel
+    with session_factory_for(apj.database_url)() as db:
+        db.info["base_due_day"] = apj.base_due_day
+        get_or_create_cycle(db, apj, "2026-12").rent_amount = Decimal("1.00")
+        db.commit()
+        import_rent_boleto(db, settings=apj, pdf_bytes=_pdf(LINES), evolution=fake_evolution, reapply=False)
+        assert get_or_create_cycle(db, apj, "2026-12").rent_amount == Decimal("1.00")
+
 
 def test_existing_database_gets_new_cycle_columns(tmp_path):
     import sqlite3

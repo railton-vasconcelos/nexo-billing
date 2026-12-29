@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 
 from backend.api.deps import AdminUser, AppSettings, DbSession
-from backend.db.models import BillingCycle, Charge, EnelSyncLog, ExtraExpense, Resident
+from backend.db.base import utcnow
+from backend.db.models import Bill, BillingCycle, Charge, EnelSyncLog, ExtraExpense, Resident
 from backend.domain.billing import (
     calculate_day5_charge,
     calculate_energy_charge,
@@ -18,6 +21,8 @@ from backend.domain.billing import (
     quantize_money,
 )
 from backend.schemas import (
+    BillPaidUpdate,
+    BillResponse,
     ChargeResponse,
     CycleBaseUpdate,
     CycleSummaryResponse,
@@ -26,6 +31,8 @@ from backend.schemas import (
     ExtraExpenseResponse,
     ManualEnergyUpdate,
 )
+from backend.services.audit_service import record_audit
+from backend.services.bill_service import get_bill
 from backend.services.cycle_service import (
     add_extra_expense,
     delete_extra_expense,
@@ -124,7 +131,20 @@ def _build_cycle_summary(
         .order_by(EnelSyncLog.created_at.desc())
     )
 
+    bills = [
+        BillResponse(
+            kind=b.kind,
+            amount=b.amount,
+            due_date=b.due_date,
+            code=b.code,
+            has_pdf=bool(b.pdf_path and Path(b.pdf_path).is_file()),
+            paid_at=b.paid_at,
+        )
+        for b in db.scalars(select(Bill).where(Bill.cycle_id == cycle.id).order_by(Bill.kind.desc()))
+    ]
+
     return CycleSummaryResponse(
+        bills=bills,
         id=cycle.id,
         billing_month=cycle.billing_month,
         reference_month=cycle.reference_month,
@@ -393,6 +413,35 @@ async def upload_rent_boleto(
     if outcome["status"] != "success":
         raise HTTPException(status_code=400, detail=str(outcome["reason"]))
     return outcome
+
+
+def _existing_bill(db: DbSession, billing_month: str, kind: str) -> Bill:
+    cycle = db.scalar(select(BillingCycle).where(BillingCycle.billing_month == billing_month))
+    bill = get_bill(db, cycle.id, kind) if cycle else None
+    if bill is None:
+        raise HTTPException(status_code=404, detail="Conta não encontrada neste mês.")
+    return bill
+
+
+@router.patch("/{billing_month}/bills/{kind}")
+def set_bill_paid(
+    billing_month: str, kind: str, payload: BillPaidUpdate, db: DbSession, admin: AdminUser
+):
+    bill = _existing_bill(db, billing_month, kind)
+    bill.paid_at = utcnow() if payload.paid else None
+    record_audit(
+        db, entity_type="bill", entity_id=bill.id, action="bill_paid" if payload.paid else "bill_unpaid", actor=admin
+    )
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/{billing_month}/bills/{kind}/pdf")
+def download_bill_pdf(billing_month: str, kind: str, db: DbSession, _admin: AdminUser):
+    bill = _existing_bill(db, billing_month, kind)
+    if not (bill.pdf_path and Path(bill.pdf_path).is_file()):
+        raise HTTPException(status_code=404, detail="PDF não encontrado.")
+    return FileResponse(bill.pdf_path, media_type="application/pdf", filename=f"{kind}_{billing_month}.pdf")
 
 
 @router.post("/{billing_month}/send-summary")

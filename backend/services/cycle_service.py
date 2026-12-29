@@ -25,6 +25,7 @@ from backend.integrations.enel_email import (
 )
 from backend.integrations.evolution_client import EvolutionClient, resolve_group_target
 from backend.services.audit_service import record_audit
+from backend.services.bill_service import code_from_pdf, save_bill
 from config.settings import Settings
 
 
@@ -452,6 +453,15 @@ def apply_enel_invoice_result(
             cycle.energy_due_date = result.due_date or date(year, month, 10)
             cycle.energy_manual_override = source_label == "manual_pdf"
             sync_cycle_charges(db, cycle)
+            save_bill(
+                db,
+                cycle_id=cycle.id,
+                kind="energy",
+                amount=cycle.energy_amount,
+                due_date=cycle.energy_due_date,
+                code=code_from_pdf(result.pdf_bytes, settings.enel_pdf_password) if result.pdf_bytes else None,
+                pdf_path=saved_path or result.saved_pdf_path,
+            )
             record_audit(
                 db,
                 entity_type="billing_cycle",

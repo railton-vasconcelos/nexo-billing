@@ -58,6 +58,15 @@ export interface ExtraExpense {
   created_at: string;
 }
 
+export interface Bill {
+  kind: 'rent' | 'energy';
+  amount: string;
+  due_date: string | null;
+  code: string | null;
+  has_pdf: boolean;
+  paid_at: string | null;
+}
+
 export interface CycleSummary {
   id: number;
   billing_month: string;
@@ -95,6 +104,7 @@ export interface CycleSummary {
   };
   charges: Charge[];
   latest_enel_log: EnelSyncLog | null;
+  bills: Bill[];
 }
 
 export interface PixReceipt {
