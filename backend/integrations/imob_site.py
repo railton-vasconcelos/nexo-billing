@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import ssl
 from datetime import datetime
 
 import httpx
@@ -41,7 +42,10 @@ def _get(client: httpx.Client, path: str, headers: dict[str, str]):
 
 def fetch_latest_boleto(settings: Settings, transport: httpx.BaseTransport | None = None) -> tuple[bytes, str]:
     """Return (pdf, filename) of the boleto with the latest due date. Raises on any failure."""
-    with httpx.Client(base_url=API_URL, timeout=30.0, transport=transport) as client:
+    # O site só aceita cifra com troca de chave RSA, que o Python 3.12 deixa de fora por padrão.
+    tls = ssl.create_default_context()
+    tls.set_ciphers("DEFAULT")
+    with httpx.Client(base_url=API_URL, timeout=30.0, transport=transport, verify=tls) as client:
         jwt = _get(client, "/ValidaImobiliaria", {"token-conta": settings.rent_site_token})
         payload = jwt.split(".")[1]
         sub = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["sub"]

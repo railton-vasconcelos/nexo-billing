@@ -150,6 +150,8 @@ export const api = {
     }
     return body as { status: string; reason: string; billing_month: string; total: string };
   },
+  fetchRentBoleto: (notify: boolean) =>
+    request<{ status: string; reason: string }>(`/api/cycles/rent-boleto/fetch?notify=${notify}`, { method: 'POST' }),
   setBillPaid: (month: string, kind: string, paid: boolean) =>
     request<{ ok: boolean }>(`/api/cycles/${month}/bills/${kind}`, {
       method: 'PATCH',

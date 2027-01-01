@@ -20,6 +20,7 @@ from backend.domain.billing import (
     current_billing_month,
     quantize_money,
 )
+from backend.integrations.imob_site import fetch_latest_boleto
 from backend.schemas import (
     BillPaidUpdate,
     BillResponse,
@@ -409,6 +410,25 @@ async def upload_rent_boleto(
         filename=file.filename or "boleto_aluguel.pdf",
         notify=notify,
         actor=admin,
+    )
+    if outcome["status"] != "success":
+        raise HTTPException(status_code=400, detail=str(outcome["reason"]))
+    return outcome
+
+
+@router.post("/rent-boleto/fetch")
+def fetch_rent_boleto(db: DbSession, settings: AppSettings, admin: AdminUser, notify: bool = Query(default=True)):
+    """Mesma busca do robô diário, disparada pelo painel."""
+    if not settings.rent_boleto_enabled:
+        raise HTTPException(status_code=400, detail="Esta unidade não usa boleto da imobiliária.")
+    if not (settings.rent_site_cpf and settings.rent_site_password):
+        raise HTTPException(status_code=400, detail="Login da imobiliária não configurado no servidor.")
+    try:
+        pdf_bytes, filename = fetch_latest_boleto(settings)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Não consegui pegar o boleto na imobiliária: {exc}") from exc
+    outcome = import_rent_boleto(
+        db, settings=settings, pdf_bytes=pdf_bytes, filename=filename, notify=notify, actor=admin, reapply=False
     )
     if outcome["status"] != "success":
         raise HTTPException(status_code=400, detail=str(outcome["reason"]))
