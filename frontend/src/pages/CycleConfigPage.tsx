@@ -168,6 +168,19 @@ export function CycleConfigPage({
     }
   }
 
+  async function handleBoletoFetch() {
+    setUploadingBoleto(true);
+    try {
+      const res = await api.fetchRentBoleto(notifyBoleto);
+      await onReload();
+      onToast(res.reason);
+    } catch (err) {
+      onToast(err instanceof ApiError ? err.message : 'Falha ao buscar o boleto.', 'err');
+    } finally {
+      setUploadingBoleto(false);
+    }
+  }
+
   async function handleAddExtra(e: FormEvent) {
     e.preventDefault();
     if (!cycle) return;
@@ -448,9 +461,18 @@ export function CycleConfigPage({
           <>
             <section className={`${card} space-y-3`}>
               <h2 className="text-base font-semibold">Boleto do aluguel</h2>
-              <label className="flex min-h-12 items-center justify-center gap-2 rounded-[14px] bg-primary text-sm font-semibold text-on-primary hover:opacity-90 cursor-pointer">
+              <button
+                type="button"
+                onClick={handleBoletoFetch}
+                disabled={uploadingBoleto}
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-primary text-sm font-semibold text-on-primary hover:opacity-90 disabled:opacity-60 cursor-pointer"
+              >
+                <RefreshCw className="h-4 w-4" />
+                {uploadingBoleto ? 'Aguarde...' : 'Buscar na imobiliária'}
+              </button>
+              <label className="flex min-h-12 items-center justify-center gap-2 rounded-[14px] border border-current text-sm font-semibold hover:opacity-80 cursor-pointer">
                 <FileUp className="h-4 w-4" />
-                {uploadingBoleto ? 'Lendo boleto...' : 'Enviar PDF do boleto'}
+                Enviar PDF do boleto
                 <input
                   type="file"
                   accept="application/pdf,.pdf"
